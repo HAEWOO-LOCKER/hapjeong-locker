@@ -1,0 +1,2916 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>합정 무인보관함 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0ede8; --white:#fff; --border:#d4cfc8;
+  --text:#1c1a18; --text2:#5a564f; --muted:#9a958e;
+  --lk-frame:#c8c3ba; --lk-face:#e9e5de;
+  --lk-shine:rgba(255,255,255,.65); --lk-dark:rgba(0,0,0,.18);
+  --c-empty:#b8e8cc; --c-used:#ffc890; --c-reserved:#b8d8ff; --c-expired:#ffb0b0; --c-rental:#d0b8ff;
+  --green:#1e7a4e; --orange:#b85020; --blue:#1a5f98; --red:#b82020; --amber:#a06c08;
+  --purple:#7c3aed;
+  --sans:'Noto Sans KR',sans-serif; --mono:'DM Mono',monospace;
+  --warning:#d97706;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100dvh;}
+header{background:var(--white);border-bottom:2px solid var(--orange);padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:300;box-shadow:0 2px 10px rgba(0,0,0,.08);}
+.hd-top{padding:0 16px;height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.hd-left{display:flex;align-items:center;gap:10px;}
+.hd-icon{width:34px;height:34px;background:var(--orange);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.hd-title{font-size:15px;font-weight:700;letter-spacing:-.3px;}
+.hd-sub{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:1.5px;}
+.hd-right{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 6px;}
+.hd-right::-webkit-scrollbar{display:none;}
+.hd-right .btn{flex-shrink:0;}
+.hd-right2{border-top:1px solid var(--border);padding-top:6px;padding-bottom:8px;}
+.btn{padding:7px 12px;border-radius:6px;border:1px solid var(--border);background:var(--white);color:var(--text2);font-family:var(--sans);font-size:12px;font-weight:500;cursor:pointer;transition:all .14s;white-space:nowrap;}
+.btn:hover{border-color:var(--orange);color:var(--orange);}
+.btn-accent{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;}
+.btn-accent:hover{background:#d97040;border-color:#d97040;color:#fff;}
+.btn-purple{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:700;}
+.btn-purple:hover{background:#6d28d9;border-color:#6d28d9;color:#fff;}
+.stats{background:var(--white);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;position:sticky;top:0;z-index:299;}
+.stat{flex:1;min-width:68px;padding:9px 12px;text-align:center;border-right:1px solid var(--border);}
+.stat:last-child{border-right:none;}
+.stat-n{font-family:var(--mono);font-size:20px;font-weight:500;line-height:1;}
+.stat-l{font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:.5px;text-transform:uppercase;}
+.s-empty .stat-n{color:var(--green);}.s-used .stat-n{color:var(--orange);}.s-rsv .stat-n{color:var(--blue);}.s-exp .stat-n{color:var(--red);}.s-ext .stat-n{color:var(--amber);}
+.page{padding:18px;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+.card{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.05);}
+.card-hd{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px;}
+.card-title{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text2);}
+.card-body{padding:16px;}
+.legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);}
+.leg-sq{width:11px;height:11px;border-radius:2px;border:1.5px solid;flex-shrink:0;}
+.wall-outer{background:var(--lk-frame);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.12),0 4px 18px rgba(0,0,0,.1);overflow-x:auto;}
+.wall-zone{display:flex;flex-direction:column;gap:5px;}
+.wall-zone-label{font-size:10px;font-family:var(--mono);color:#777;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px;}
+.wall-zone-edit{font-size:10px;background:rgba(255,255,255,.4);border:1px solid rgba(0,0,0,.12);border-radius:4px;padding:1px 7px;cursor:pointer;color:#666;transition:all .12s;}
+.wall-zone-edit:hover{background:rgba(255,255,255,.7);color:var(--orange);}
+.wall-row{display:flex;gap:6px;flex-wrap:nowrap;}
+.door{flex-shrink:0;background:var(--lk-face);border:1.5px solid var(--lk-frame);border-radius:4px;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:filter .12s,transform .12s;overflow:hidden;user-select:none;box-shadow:inset 0 1.5px 0 var(--lk-shine),inset 0 -1.5px 0 rgba(0,0,0,.1),inset 1.5px 0 0 var(--lk-shine),1.5px 2px 4px var(--lk-dark);}
+.door:hover{filter:brightness(1.05);transform:translateY(-1px);}
+.door::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px;border-radius:3px 0 0 3px;}
+.door::after{content:'';position:absolute;right:5px;top:50%;transform:translateY(-50%);background:linear-gradient(135deg,#8a8278,#6a6560);border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.35);}
+.door.occupied{background:var(--c-used);border-color:#b05820;border-width:2.5px;}.door.occupied::before{background:var(--orange);}
+.door.rental{background:var(--c-rental);border-color:#6830c0;border-width:2.5px;}.door.rental::before{background:var(--purple);}
+.door.reserved{background:var(--c-reserved);border-color:#3870b8;border-width:2px;}.door.reserved::before{background:var(--blue);}
+.door.expired{background:var(--c-expired);border-color:#c03030;border-width:2.5px;animation:expPulse 2s ease-in-out infinite;}.door.expired::before{background:var(--red);}
+.door.kept{background:var(--c-expired);border-color:#c03030;border-width:2.5px;animation:expPulse 2s ease-in-out infinite;}.door.kept::before{background:var(--red);}
+@keyframes expPulse{0%,100%{opacity:1;}50%{opacity:.7;}}
+.door.expired .door-date{color:var(--red);font-weight:700;}
+.door-lg{width:160px;height:96px;padding:7px 24px 7px 11px;}
+.door-lg::after{width:13px;height:17px;}
+.door-lg .door-num{font-size:20px;}
+.door-lg .door-item{font-size:13px;}
+.door-lg .door-name{font-size:11px;}
+.door-lg .door-date{font-size:10px;}
+.door-md{width:110px;height:68px;padding:5px 20px 5px 9px;}
+.door-md::after{width:10px;height:13px;}
+.door-md .door-num{font-size:15px;}
+.door-md .door-item{font-size:11px;}
+.door-md .door-name{font-size:9px;}
+.door-md .door-date{font-size:8px;}
+.door-sm{width:82px;height:54px;padding:4px 16px 4px 8px;}
+.door-sm::after{width:9px;height:12px;}
+.door-sm .door-num{font-size:13px;}
+.door-sm .door-item{font-size:9px;}
+.door-sm .door-name{font-size:8px;}
+.door-sm .door-date{font-size:7px;}
+.door-top{display:flex;align-items:baseline;gap:6px;}
+.door-num{font-family:var(--mono);font-weight:700;color:var(--text);line-height:1;flex-shrink:0;}
+.door-item{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.door-memo{position:absolute;top:3px;left:3px;font-size:10px;line-height:1;}
+.door-name{font-weight:500;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.door-date{font-family:var(--mono);color:var(--muted);}
+.door-cnt{position:absolute;top:4px;right:22px;font-size:7px;font-family:var(--mono);background:var(--orange);color:#fff;border-radius:8px;padding:0 5px;line-height:15px;}
+.ext-grid{display:flex;flex-wrap:wrap;gap:10px;padding:14px;}
+.ext-card{background:#f8f6f2;border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-width:160px;max-width:220px;cursor:pointer;transition:all .12s;}
+.ext-card:hover{border-color:var(--orange);}
+.ext-card.exp-ext{border-color:var(--red);background:#fff5f5;}
+.ext-item{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.ext-name{font-size:11px;color:var(--text2);}
+.ext-date{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono);}
+.ext-cnote{font-size:10px;color:var(--muted);margin-top:2px;}
+.ext-add{width:48px;height:48px;border-radius:8px;border:1.5px dashed var(--amber);background:rgba(184,124,24,.07);color:var(--amber);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .14s;}
+.ext-add:hover{background:rgba(184,124,24,.14);}
+.tbl-wrap{overflow-x:auto;}.st{width:100%;border-collapse:collapse;}
+.st th,.st td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;text-align:left;white-space:nowrap;}
+.st th{background:#f5f2ee;font-weight:700;color:var(--text2);font-size:11px;letter-spacing:.5px;}
+.st tr:hover td{background:#faf8f5;}
+.tbl-empty td{text-align:center;color:var(--muted);padding:36px !important;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;}
+.bd-dot{width:6px;height:6px;border-radius:50%;}
+.bd-empty{background:rgba(45,138,94,.1);color:var(--green);}.bd-empty .bd-dot{background:var(--green);}
+.bd-occupied{background:rgba(200,98,48,.1);color:var(--orange);}.bd-occupied .bd-dot{background:var(--orange);}
+.bd-rental{background:rgba(124,58,237,.1);color:var(--purple);}.bd-rental .bd-dot{background:var(--purple);}
+.bd-reserved{background:rgba(56,189,248,.12);color:#0284c7;}.bd-reserved .bd-dot{background:#38bdf8;}
+.bd-expired{background:rgba(200,48,48,.1);color:var(--red);}.bd-expired .bd-dot{background:var(--red);}
+.bd-ext{background:rgba(184,124,24,.1);color:var(--amber);}.bd-ext .bd-dot{background:var(--amber);}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;}
+.fc{padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:var(--white);color:var(--text2);font-size:11px;font-family:var(--sans);cursor:pointer;transition:all .14s;font-weight:500;}
+.fc.on{border-color:var(--orange);color:var(--orange);background:rgba(200,98,48,.08);font-weight:700;}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);}
+.overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:14px;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.22);animation:popIn .15s ease-out;}
+.modal-lg{max-width:560px;}
+@keyframes popIn{from{transform:scale(.96) translateY(8px);opacity:0;}to{transform:none;opacity:1;}}
+.m-hd{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;}
+.m-title{font-size:19px;font-weight:700;letter-spacing:-.4px;}.m-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.m-close{background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:2px;line-height:1;transition:color .14s;}.m-close:hover{color:var(--text);}
+.m-body{padding:18px 20px;display:flex;flex-direction:column;gap:13px;}
+.m-ft{padding:4px 20px 20px;display:flex;gap:8px;justify-content:flex-end;}
+.flbl{display:block;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+.finp{width:100%;background:#f8f6f2;border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:7px;font-family:var(--sans);font-size:13px;outline:none;transition:border-color .14s;}
+.finp:focus{border-color:var(--orange);background:var(--white);}
+select.finp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%239a958e' d='M5 6L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-color:#f8f6f2;padding-right:30px;}
+select.finp:focus{background-color:var(--white);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.finp-pw{font-size:22px;font-family:var(--mono);letter-spacing:5px;font-weight:500;text-align:center;}
+.btn-del{background:rgba(200,48,48,.07);border:1px solid rgba(200,48,48,.25);color:var(--red);padding:8px 14px;border-radius:7px;cursor:pointer;font-family:var(--sans);font-size:12px;transition:all .14s;}
+.btn-del:hover{background:rgba(200,48,48,.14);}
+.btn-save{background:var(--orange);border:none;color:#fff;padding:8px 22px;border-radius:7px;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:700;transition:all .14s;}
+.btn-save:hover{background:#d97040;}
+.lk-header{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.lk-big-num{font-family:var(--mono);font-size:36px;font-weight:500;color:var(--orange);}
+.pw-big{font-family:var(--mono);font-size:28px;font-weight:500;color:var(--text);letter-spacing:4px;}
+.pw-big.pw-empty{color:var(--muted);}
+.bk-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.bk-item{padding:10px 12px;border-radius:8px;background:#f8f6f2;border:1px solid var(--border);position:relative;padding-left:16px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:all .14s;}
+.bk-item:hover{border-color:var(--orange);background:#fff8f4;}
+.bk-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px;}
+.bk-item.bk-occupied::before{background:var(--orange);}
+.bk-item.bk-rental::before{background:var(--purple);}
+.bk-item.bk-reserved::before{background:var(--blue);}
+.bk-item.bk-expired::before{background:var(--red);}
+.bk-pw{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--orange);background:rgba(200,98,48,.08);padding:2px 6px;border-radius:4px;}
+.bk-info{flex:1;display:flex;flex-direction:column;gap:3px;}
+.bk-name{font-size:14px;font-weight:600;}.bk-date{font-size:11px;font-family:var(--mono);color:var(--muted);}.bk-note{font-size:11px;color:var(--muted);}
+.bk-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.bk-empty-msg{text-align:center;padding:24px 16px;color:var(--muted);font-size:13px;line-height:1.7;}
+.bk-add-btn{width:100%;padding:13px;border:1.5px dashed var(--border);border-radius:8px;background:none;font-family:var(--sans);font-size:13px;color:var(--muted);cursor:pointer;transition:all .14s;text-align:center;}
+.bk-add-btn:hover{border-color:var(--orange);color:var(--orange);background:rgba(200,98,48,.04);}
+.log-list{display:flex;flex-direction:column;}
+.log-row{display:flex;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;align-items:flex-start;}
+.log-item{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-bottom:1px solid var(--bg);}
+.log-item:hover{background:#faf8f5;}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.log-time{font-family:var(--mono);font-size:10px;color:var(--muted);width:100px;flex-shrink:0;margin-top:2px;}
+.log-msg{font-size:12px;flex:1;}
+.log-detail{font-size:11px;color:var(--muted);margin-top:2px;}
+.log-empty{text-align:center;color:var(--muted);padding:40px;font-size:13px;}
+.msg-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:3px 7px;font-size:14px;cursor:pointer;transition:all .14s;line-height:1;}
+.msg-btn:hover{border-color:#FEE500;background:#FEE50020;}
+.msg-preview{background:#f0f7e8;border:1.5px solid #a8c880;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.8;white-space:pre-wrap;min-height:80px;color:var(--text);}
+.msg-send-row{display:flex;gap:8px;flex-wrap:wrap;}
+.btn-sms{flex:1;padding:11px;background:#1a73e8;border:none;color:#fff;border-radius:8px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;}
+.btn-kakao{flex:1;padding:11px;background:#fee500;border:none;color:#3a1d1d;border-radius:8px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;}
+.tpl-wrap{border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.tpl-hd{background:#f5f2ee;padding:8px 12px;font-size:11px;font-weight:700;color:var(--text2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;}
+.tpl-vars{font-weight:400;color:var(--muted);}
+textarea.finp{resize:vertical;font-size:12px;line-height:1.7;font-family:var(--sans);}
+.zone-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.zone-item{background:#f8f6f2;border:1px solid var(--border);border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}
+.zone-row{display:flex;align-items:center;gap:10px;background:#f8f6f2;border:1px solid var(--border);border-radius:8px;padding:10px 14px;}
+.zone-name-tag{font-size:13px;font-weight:600;flex:1;}
+.zone-info{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.zone-add-btn{width:100%;padding:12px;border:1.5px dashed var(--border);border-radius:8px;background:none;font-family:var(--sans);font-size:13px;color:var(--muted);cursor:pointer;transition:all .14s;text-align:center;margin-top:4px;}
+.zone-add-btn:hover{border-color:var(--orange);color:var(--orange);}
+.srch-wrap{position:relative;}.srch-ico{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:13px;}
+#tblQ,#logQ{padding:7px 10px 7px 28px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:var(--sans);outline:none;background:var(--white);min-width:180px;}
+#tblQ:focus,#logQ:focus{border-color:var(--orange);}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transform:translateY(16px);transition:all .18s;pointer-events:none;border-left:3px solid var(--green);max-width:260px;}
+.toast.show{opacity:1;transform:none;}.toast.err{border-left-color:var(--red);}
+
+/* ── 스케줄 탭 ── */
+.sch-tab{background:none;border:none;border-bottom:3px solid transparent;padding:10px 14px;font-size:12px;font-weight:600;font-family:var(--sans);color:var(--muted);cursor:pointer;transition:all .14s;display:flex;align-items:center;gap:5px;margin-bottom:-2px;}
+.sch-tab:hover{color:var(--text);}
+.sch-tab.on{color:var(--orange);border-bottom-color:var(--orange);}
+.sch-tab-cnt{background:var(--border);color:var(--text2);border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;min-width:18px;text-align:center;}
+.sch-tab.on .sch-tab-cnt{background:var(--orange);color:#fff;}
+
+/* 인쇄 스타일 */
+@media print {
+  header,.stats,.board-card,#pwCard,#tableCard,#logCard,#wallCard,#extCard,#lockerBoardWrap,
+  .card-hd .btn,.card-hd .btn-del,.card-hd .srch-wrap,
+  div[style*="display:flex;border-bottom"],
+  .sch-del-btn, #mobileLogoutBtn, .overlay { display:none !important; }
+  #scheduleCard { display:block !important; box-shadow:none; border:none; }
+  body { background:white; }
+  .page { overflow:visible; }
+  .sch-item { break-inside:avoid; border:1px solid #ddd !important; margin-bottom:8px; }
+  .sch-section-hd { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { padding:0; }
+  @page { margin:15mm; }
+}
+
+/* ── 스케줄 뷰 ── */
+.sch-section{display:flex;flex-direction:column;gap:8px;}
+.sch-section-hd{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;}
+.sch-d2{background:#fff3e0;color:#e65100;border-left:4px solid #ff9800;}
+.sch-d1{background:#fce4ec;color:#880e4f;border-left:4px solid #e91e63;}
+.sch-d0{background:#e8f5e9;color:#1b5e20;border-left:4px solid #4caf50;}
+.sch-future{background:#f3e5f5;color:#4a148c;border-left:4px solid #9c27b0;}
+.sch-past{background:#f5f5f5;color:#757575;border-left:4px solid #bdbdbd;}
+.sch-cnt{font-size:11px;font-weight:400;margin-left:auto;background:rgba(0,0,0,.08);padding:2px 8px;border-radius:10px;}
+.sch-item{background:white;border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;position:relative;transition:all .12s;}
+.sch-item:hover{border-color:var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.sch-item-top{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.sch-name{font-size:14px;font-weight:700;color:var(--text);}
+.sch-contact{font-size:12px;color:var(--muted);font-family:var(--mono);}
+.sch-item-name{font-size:13px;color:var(--text2);font-weight:500;}
+.sch-dates{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:2px;}
+.sch-acc{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.sch-acc-tag{font-size:10px;background:#f0f4ff;border:1px solid #c7d7ff;color:#3730a3;border-radius:12px;padding:2px 8px;}
+.sch-badge-visit{background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 7px;font-size:10px;font-weight:700;}
+.sch-badge-delivery{background:#fee2e2;color:#991b1b;border-radius:4px;padding:1px 7px;font-size:10px;font-weight:700;}
+.sch-del-btn{position:absolute;top:10px;right:10px;background:none;border:none;font-size:14px;cursor:pointer;color:#ccc;line-height:1;padding:2px;}
+.sch-del-btn:hover{color:var(--red);}
+.sch-empty{text-align:center;color:var(--muted);padding:40px;font-size:13px;}
+.sch-day-label{font-size:11px;font-weight:700;font-family:var(--mono);letter-spacing:1px;}
+.pw-grid{display:flex;flex-wrap:wrap;gap:10px;padding:16px;}
+.pw-card{background:#f8f6f2;border:1px solid var(--border);border-radius:8px;padding:10px 12px;min-width:140px;display:flex;flex-direction:column;gap:6px;position:relative;}
+.pw-card.st-occupied{border-left:4px solid var(--orange);}
+.pw-card.st-rental{border-left:4px solid var(--purple);}
+.pw-card.st-reserved{border-left:4px solid var(--blue);}
+.pw-card.st-expired{border-left:4px solid var(--red);}
+.pw-card.st-empty{border-left:4px solid var(--green);}
+.pw-num{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted);}
+.pw-val{font-family:var(--mono);font-size:22px;font-weight:500;letter-spacing:3px;color:var(--text);}
+.door-dice{position:absolute;bottom:2px;right:2px;font-size:11px;background:rgba(255,255,255,.85);border:none;border-radius:3px;padding:2px 5px;cursor:pointer;color:var(--text2);line-height:1.4;transition:all .12s;z-index:10;pointer-events:all;}
+.door-dice:hover{background:rgba(255,255,255,.9);color:var(--orange);}
+.qs-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.qs-btn{padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--white);font-family:var(--sans);font-size:12px;cursor:pointer;transition:all .14s;font-weight:500;}
+.qs-btn:hover,.qs-btn.qs-on{border-color:var(--orange);color:var(--orange);background:rgba(200,98,48,.07);font-weight:700;}
+.qs-btn.qs-reserved-on{border-color:#38bdf8 !important;color:#0284c7 !important;background:rgba(56,189,248,.12) !important;font-weight:700;}
+.qs-btn.qs-kept-on{border-color:#f59e0b !important;color:#92400e !important;background:#fef9c3 !important;font-weight:700;}
+.qs-ico{font-size:22px;}
+.s-rental .stat-n{color:var(--purple);}.s-kept .stat-n{color:var(--red);}
+.locker-board-wrap{display:grid;grid-template-columns:1fr 310px;gap:16px;align-items:start;}
+@media(max-width:900px){.locker-board-wrap{grid-template-columns:1fr;}}
+.board-card{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.05);position:sticky;top:70px;}
+.board-hd{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.board-title{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text2);}
+.board-live{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px #22c55e44;animation:livePulse 2s infinite;}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 2px #22c55e44;}50%{box-shadow:0 0 0 5px #22c55e22;}}
+.board-status{font-size:10px;color:var(--muted);}.board-status.disconnected{color:var(--red);}
+.board-compose{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
+.compose-row{display:flex;gap:6px;}
+.compose-name{width:72px;flex-shrink:0;background:#f8f6f2;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:var(--sans);font-size:12px;outline:none;color:var(--text);}
+.compose-name:focus{border-color:var(--orange);}
+.compose-text{flex:1;background:#f8f6f2;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:var(--sans);font-size:12px;outline:none;color:var(--text);resize:none;min-height:36px;max-height:80px;}
+.compose-text:focus{border-color:var(--orange);}
+.compose-actions{display:flex;align-items:center;gap:6px;justify-content:flex-end;}
+.compose-pin{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;flex:1;}
+.compose-submit{background:var(--orange);border:none;color:#fff;padding:5px 14px;border-radius:6px;font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;}
+.board-posts{max-height:440px;overflow-y:auto;display:flex;flex-direction:column;}
+.board-post{padding:10px 13px;border-bottom:1px solid #f0ede8;position:relative;transition:background .12s;}
+.board-post:last-child{border-bottom:none;}
+.board-post:hover{background:#faf8f5;}
+.board-post.pinned{background:linear-gradient(135deg,#fffbf0,#fff8e8);border-left:3px solid var(--amber);}
+.post-pin-badge{font-size:9px;font-weight:700;color:var(--amber);background:rgba(184,124,24,.12);padding:1px 6px;border-radius:4px;}
+.post-author{font-size:12px;font-weight:700;color:var(--text);}
+.post-time{font-size:10px;color:var(--muted);font-family:var(--mono);flex:1;}
+.post-header{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.post-del{background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;padding:1px 4px;border-radius:3px;opacity:0;transition:opacity .12s;}
+.board-post:hover .post-del{opacity:1;}
+.post-del:hover{color:var(--red);}
+.post-content{font-size:13px;color:var(--text);line-height:1.55;word-break:break-all;white-space:pre-wrap;}
+.board-empty{text-align:center;color:var(--muted);padding:32px 16px;font-size:12px;line-height:1.8;}
+.board-connecting{text-align:center;color:var(--muted);padding:24px;font-size:12px;}
+.stat{transition:all .14s;user-select:none;cursor:pointer;}
+.stat:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1);border-color:var(--orange);}
+#filterListPanel{display:none;background:var(--white);border-top:1px solid var(--border);}
+.fl-panel-hd{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:#faf8f5;}
+.fl-panel-title{font-size:12px;font-weight:700;color:var(--text2);}
+.fl-close{background:none;border:none;font-size:16px;cursor:pointer;color:var(--muted);padding:0 4px;}
+.fl-list{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;}
+.fl-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f5f2ee;cursor:pointer;transition:background .1s;}
+.fl-row:last-child{border-bottom:none;}
+.fl-row:hover{background:#faf8f5;}
+.fl-num{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);min-width:28px;text-align:right;}
+.fl-info{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.fl-name{font-size:12px;color:var(--text2);}
+.fl-date{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.fl-pw{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--orange);letter-spacing:2px;margin-left:auto;}
+@media(max-width:600px){
+  .door-lg{width:120px;height:74px;padding:6px 20px 16px 9px;}.door-lg .door-num{font-size:15px;}.door-lg .door-item{font-size:10px;}
+  .door-md{width:84px;height:56px;padding:4px 16px 12px 7px;}.door-md .door-num{font-size:12px;}.door-md .door-item{font-size:9px;}
+  .page{padding:10px;gap:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+  .hd-title{font-size:13px;}.hd-sub{display:none;}.btn{padding:6px 8px;font-size:11px;}
+}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+var _firebaseConfig = {
+  apiKey:            "AIzaSyDaofn69CD_ybC8YNZtKuoA9-KNtEa7C9w",
+  authDomain:        "hapjeong-locker.firebaseapp.com",
+  databaseURL:       "https://hapjeong-locker-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:         "hapjeong-locker",
+  storageBucket:     "hapjeong-locker.firebasestorage.app",
+  messagingSenderId: "485330676535",
+  appId:             "1:485330676535:web:27798b70557f153ed588b2"
+};
+
+var ADMIN_EMAILS = ['antihuan@naver.com'];
+
+function isAdmin() {
+  return _currentUser && ADMIN_EMAILS.indexOf(_currentUser.email) >= 0;
+}
+function requireAdmin(fn) {
+  if (isAdmin()) { fn(); }
+  else { if(typeof toast==='function') toast('🔒 관리자만 사용할 수 있는 기능입니다', true); }
+}
+
+window._fbReady   = false;
+window._fbDb      = null;
+window._fbRef     = null;
+window._saveTimer = null;
+
+function _setFbStatus(msg, ok) {
+  var el  = document.getElementById('boardStatus');
+  var dot = document.getElementById('boardLiveDot');
+  if (el)  { el.textContent = msg; el.className = 'board-status' + (ok ? '' : ' disconnected'); }
+  if (dot) {
+    dot.style.background = ok ? '#22c55e' : '#aaa';
+    dot.style.animation  = ok ? '' : 'none';
+    dot.style.boxShadow  = ok ? '' : 'none';
+  }
+  var badge = document.getElementById('fbStatusBadge');
+  if (badge) {
+    badge.textContent = ok ? '🟢 실시간 연결' : '⚫ 로컬 모드';
+    badge.style.color = ok ? 'var(--green)' : 'var(--muted)';
+  }
+}
+
+function _objToArr(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  return Object.keys(val).map(function(k) { return val[k]; }).filter(Boolean);
+}
+
+var _currentUser = null;
+
+function doLogin() {
+  var email = (document.getElementById('loginEmail').value || '').trim();
+  var pw    =  document.getElementById('loginPw').value || '';
+  var btn   =  document.getElementById('loginBtn');
+  var errEl =  document.getElementById('loginErr');
+  if (!email || !pw) { _showLoginErr('이메일과 비밀번호를 입력해주세요'); return; }
+  btn.disabled = true; btn.textContent = '로그인 중...';
+  errEl.style.display = 'none';
+  if (!firebase.apps.length) { try { firebase.initializeApp(_firebaseConfig); } catch(e) {} }
+  firebase.auth().signInWithEmailAndPassword(email, pw)
+    .then(function(cred) {
+      _currentUser = cred.user;
+      document.getElementById('loginScreen').style.display = 'none';
+      _showUserBadge(_currentUser.email);
+      _connectDB();
+    })
+    .catch(function(err) {
+      btn.disabled = false; btn.textContent = '로그인';
+      var msg = {
+        'auth/user-not-found':   '등록되지 않은 이메일입니다',
+        'auth/wrong-password':   '비밀번호가 틀립니다',
+        'auth/invalid-email':    '이메일 형식이 올바르지 않습니다',
+        'auth/too-many-requests':'너무 많은 시도. 잠시 후 다시 시도하세요',
+        'auth/invalid-credential':'이메일 또는 비밀번호가 올바르지 않습니다'
+      }[err.code] || ('오류: ' + err.message);
+      _showLoginErr(msg);
+    });
+}
+
+function doLogout() {
+  if (!confirm('로그아웃 하시겠습니까?')) return;
+  firebase.auth().signOut().then(function() {
+    _currentUser = null;
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('loginPw').value = '';
+    var badge = document.getElementById('userBadge');
+    if (badge) badge.style.display = 'none';
+    var floatBtn = document.getElementById('mobileLogoutBtn');
+    if (floatBtn) floatBtn.style.display = 'none';
+    if (window._fbRef) window._fbRef.off();
+    window._fbReady = false; window._fbRef = null;
+    _setFbStatus('로그아웃됨', false);
+  });
+}
+
+function _showLoginErr(msg) {
+  var el = document.getElementById('loginErr');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function _showUserBadge(email) {
+  var name = email.split('@')[0];
+  var adminMark = isAdmin() ? ' 👑' : '';
+  var badge = document.getElementById('userBadge');
+  if (badge) { badge.textContent = '👤 ' + name + adminMark; badge.style.display = 'inline-flex'; if (isAdmin()) badge.title = '관리자 계정 — 클릭하여 로그아웃'; }
+  var floatBtn = document.getElementById('mobileLogoutBtn');
+  var mobileName = document.getElementById('mobileUserName');
+  if (floatBtn) floatBtn.style.display = 'block';
+  if (mobileName) mobileName.textContent = '👤 ' + name + adminMark;
+  _updateAdminUI();
+}
+
+function _updateAdminUI() {
+  var admin = isAdmin();
+  var zoneBtn = document.querySelector('[onclick="requireAdmin(openZoneMgr)"]');
+  if (zoneBtn) zoneBtn.style.display = '';
+  var pwBadge = document.getElementById('pwAdminBadge');
+  if (pwBadge) pwBadge.style.display = admin ? 'inline' : 'none';
+  var clearBtn = document.querySelector('[onclick="clearLog()"]');
+  if (clearBtn) clearBtn.style.display = admin ? '' : 'none';
+}
+
+function _initFirebase() {
+  var cfg = _firebaseConfig;
+  if (cfg.apiKey === 'YOUR_API_KEY') {
+    _setFbStatus('미연결 (로컬 모드)', false);
+    document.getElementById('loginScreen').style.display = 'none';
+    return;
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    firebase.auth().onAuthStateChanged(function(user) {
+      if (user) {
+        _currentUser = user;
+        document.getElementById('loginScreen').style.display = 'none';
+        _showUserBadge(user.email);
+        _connectDB();
+      }
+    });
+  } catch(e) {
+    _setFbStatus('초기화 오류: ' + e.message, false);
+    document.getElementById('loginScreen').style.display = 'none';
+  }
+}
+
+function _connectDB() {
+  try {
+    if (!window._fbDb) window._fbDb = firebase.database();
+    window._fbRef = window._fbDb.ref('hjlocker');
+    window._boardReady = true;
+
+    window._fbRef.once('value', function(snap) {
+      var remote = snap.val();
+      if (remote && remote.zones) {
+        var _prevTpls = { t:DB.msgTemplate, t2:DB.msgTemplate2, tB:DB.msgTemplateB, t2B:DB.msgTemplate2B };
+        DB          = remote;
+        DB.zones    = _objToArr(DB.zones);
+        DB.external = _objToArr(DB.external);
+        DB.logs     = _objToArr(DB.logs);
+        DB.schedule = _objToArr(DB.schedule);
+        if (!DB.lockers)  DB.lockers = {};
+        if (!DB.pw)       DB.pw = {};
+        if (!DB.qs)       DB.qs = {};
+        if (!DB.schedule)    DB.schedule = [];
+        if (!DB.lockerMemos) DB.lockerMemos = {};
+        DB.schedule.forEach(function(s){ if (!s.id) s.id = genId(); });
+        if (DB.external) DB.external = DB.external.filter(function(e){ return e.active !== false; });
+        if (!DB.msgTemplate   && _prevTpls.t)   DB.msgTemplate   = _prevTpls.t;
+        if (!DB.msgTemplate2  && _prevTpls.t2)  DB.msgTemplate2  = _prevTpls.t2;
+        if (!DB.msgTemplateB  && _prevTpls.tB)  DB.msgTemplateB  = _prevTpls.tB;
+        if (!DB.msgTemplate2B && _prevTpls.t2B) DB.msgTemplate2B = _prevTpls.t2B;
+      } else {
+        _fbPush();
+      }
+      window._fbReady = true;
+      renderAll();
+      _setFbStatus('실시간 연결됨 ●', true);
+
+      // .on() 등록 직후 Firebase가 캐시값으로 즉시 1회 콜백 → 무조건 스킵
+      var _skipFirst = true;
+      window._fbRef.on('value', function(snap) {
+        if (_skipFirst) { _skipFirst = false; return; }
+        var remote = snap.val();
+        if (!remote || !remote.zones) return;
+        if (Date.now() - (window._lastSaveTime||0) < 2000) return; // 내가 저장한 직후 echo 무시
+        var _prevTpls2 = { t:DB.msgTemplate, t2:DB.msgTemplate2, tB:DB.msgTemplateB, t2B:DB.msgTemplate2B };
+        DB          = remote;
+        DB.zones    = _objToArr(DB.zones);
+        DB.external = _objToArr(DB.external);
+        DB.logs     = _objToArr(DB.logs);
+        DB.schedule = _objToArr(DB.schedule);
+        if (!DB.lockers)  DB.lockers = {};
+        if (!DB.pw)       DB.pw = {};
+        if (!DB.qs)       DB.qs = {};
+        if (!DB.schedule)    DB.schedule = [];
+        if (!DB.lockerMemos) DB.lockerMemos = {};
+        DB.schedule.forEach(function(s){ if (!s.id) s.id = genId(); });
+        // active:false 외부보관 정리
+        if (DB.external) DB.external = DB.external.filter(function(e){ return e.active !== false; });
+        if (!DB.msgTemplate   && _prevTpls2.t)   DB.msgTemplate   = _prevTpls2.t;
+        if (!DB.msgTemplate2  && _prevTpls2.t2)  DB.msgTemplate2  = _prevTpls2.t2;
+        if (!DB.msgTemplateB  && _prevTpls2.tB)  DB.msgTemplateB  = _prevTpls2.tB;
+        if (!DB.msgTemplate2B && _prevTpls2.t2B) DB.msgTemplate2B = _prevTpls2.t2B;
+        // Firebase echo가 와도 로컬에서 변경한 qs는 덮어쓰지 않음
+        Object.assign(DB.qs, window._localQsChanges);
+        renderAll();
+      });
+
+      window._fbDb.ref('board/posts').on('value', function(snap) {
+        var data  = snap.val() || {};
+        var posts = Object.keys(data).map(function(k) { return Object.assign({}, data[k], {_key: k}); });
+        posts.sort(function(a, b) {
+          if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+          return (b.ts||0) - (a.ts||0);
+        });
+        if (typeof window._renderBoardPosts === 'function') window._renderBoardPosts(posts);
+      });
+
+    }, function(err) { _setFbStatus('연결 실패: ' + err.code, false); });
+
+    window._postBoard = function(author, content, pinned) {
+      return window._fbDb.ref('board/posts').push({ author:author, content:content, pinned:!!pinned, ts:firebase.database.ServerValue.TIMESTAMP });
+    };
+    window._deleteBoard = function(key) { return window._fbDb.ref('board/posts/' + key).remove(); };
+
+  } catch(e) { _setFbStatus('DB 오류: ' + e.message, false); }
+}
+
+// ↑ _fbPush / _reAttachListener 위에 정의됨
+
+// 세션 ID
+window._sessionId = Math.random().toString(36).slice(2);
+window._saveTimer = null;
+window._localQsChanges = {};
+
+function _fbPush() {
+  if (!window._fbRef) return;
+  clearTimeout(window._saveTimer);
+  window._saveTimer = setTimeout(function() {
+    var toSave = {
+      zones:         DB.zones,
+      lockers:       DB.lockers,
+      pw:            DB.pw,
+      qs:            DB.qs,
+      external:      DB.external,
+      schedule:      DB.schedule,
+      logs:          DB.logs.slice(0, 100),
+      msgTemplate:   DB.msgTemplate   || null,
+      msgTemplate2:  DB.msgTemplate2  || null,
+      msgTemplateB:  DB.msgTemplateB  || null,
+      msgTemplate2B: DB.msgTemplate2B || null,
+      lockerMemos:   DB.lockerMemos   || {}
+    };
+    window._lastSaveTime = Date.now();
+    window._fbRef.update(toSave).then(function() {
+      window._localQsChanges = {}; // 서버에 반영 완료 → 로컬 변경분 초기화
+    }).catch(function(e) {
+      console.warn('Firebase save failed:', e.message);
+    });
+  }, 50);
+}
+
+function _reAttachListener() {} // 더 이상 사용 안 함
+</script>
+</head>
+<body>
+<div id="loginScreen" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);display:flex;align-items:center;justify-content:center;font-family:var(--sans);">
+  <div style="background:white;border-radius:20px;padding:40px 36px;width:100%;max-width:360px;box-shadow:0 24px 64px rgba(0,0,0,.4);">
+    <div style="text-align:center;margin-bottom:28px;">
+      <div style="font-size:40px;">🔐</div>
+      <div style="font-size:18px;font-weight:800;color:#1a1a2e;margin-top:8px;">합정 무인보관함</div>
+      <div style="font-size:11px;color:#888;margin-top:4px;letter-spacing:1.5px;">STAFF ONLY</div>
+    </div>
+    <div id="loginErr" style="display:none;background:#fff2f2;border:1px solid #fca5a5;color:#dc2626;font-size:12px;padding:10px 14px;border-radius:8px;margin-bottom:14px;text-align:center;"></div>
+    <div style="margin-bottom:12px;">
+      <div style="font-size:11px;font-weight:700;color:#555;margin-bottom:5px;">이메일</div>
+      <input id="loginEmail" type="email" placeholder="이메일 주소" autocomplete="username"
+        style="width:100%;box-sizing:border-box;padding:11px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:var(--sans);outline:none;"
+        onkeydown="if(event.key==='Enter')document.getElementById('loginPw').focus()">
+    </div>
+    <div style="margin-bottom:20px;">
+      <div style="font-size:11px;font-weight:700;color:#555;margin-bottom:5px;">비밀번호</div>
+      <div style="position:relative;">
+        <input id="loginPw" type="password" placeholder="비밀번호" autocomplete="current-password"
+          style="width:100%;box-sizing:border-box;padding:11px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:var(--sans);outline:none;"
+          onkeydown="if(event.key==='Enter')doLogin()">
+        <button onclick="var t=document.getElementById('loginPw');t.type=t.type==='password'?'text':'password';"
+          style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;">👁</button>
+      </div>
+    </div>
+    <button id="loginBtn" onclick="doLogin()" style="width:100%;background:linear-gradient(135deg,#e07040,#c85030);border:none;color:white;padding:13px;border-radius:10px;font-size:15px;font-weight:700;font-family:var(--sans);cursor:pointer;">로그인</button>
+    <div style="text-align:center;margin-top:16px;font-size:11px;color:#aaa;">계정 문의: 관리자에게 연락하세요</div>
+  </div>
+</div>
+
+<header>
+  <div class="hd-top">
+    <div class="hd-left">
+      <div class="hd-icon">🔐</div>
+      <div>
+        <div class="hd-title">합정 무인보관함 관리</div>
+        <div class="hd-sub" style="display:flex;align-items:center;gap:8px;">
+          HAPJEONG LOCKER SYSTEM
+          <span id="fbStatusBadge" style="font-size:10px;font-weight:600;color:var(--muted);">⚫ 로컬 모드</span>
+        </div>
+      </div>
+    </div>
+    <span id="userBadge" style="display:none;align-items:center;background:#f0ede8;border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;flex-shrink:0;" onclick="doLogout()" title="클릭하여 로그아웃">👤</span>
+  </div>
+  <div class="hd-right">
+    <button class="btn" onclick="openView('locker')" id="navLocker">🏠 보관함</button>
+    <button class="btn" onclick="openView('schedule')" id="navSchedule">📅 스케줄</button>
+    <button class="btn" onclick="document.getElementById('naverXlsInput').click()" style="background:#03C75A;border-color:#03C75A;color:#fff;font-weight:700;">📦 주문 가져오기</button>
+    <input type="file" id="naverXlsInput" accept=".xlsx,.xls" style="display:none" onchange="handleNaverXls(this)">
+  </div>
+  <div class="hd-right hd-right2">
+    <button class="btn" onclick="openView('pw')"     id="navPw">🔑 비밀번호</button>
+    <button class="btn" onclick="openView('table')"  id="navTable">📋 전체일정</button>
+    <button class="btn" onclick="openView('log')"    id="navLog">📜 기록</button>
+    <button class="btn btn-purple" onclick="requireAdmin(openZoneMgr)">＋ 구역</button>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat s-empty"  onclick="applyStatFilter('empty')" ><div class="stat-n" id="sN0">0</div><div class="stat-l">빈 칸</div></div>
+  <div class="stat s-used"   onclick="applyStatFilter('occupied')"><div class="stat-n" id="sN1">0</div><div class="stat-l">보관중</div></div>
+  <div class="stat s-rental" onclick="applyStatFilter('rental')"><div class="stat-n" id="sN5">0</div><div class="stat-l">대여중</div></div>
+  <div class="stat s-rsv"    onclick="applyStatFilter('reserved')"><div class="stat-n" id="sN2">0</div><div class="stat-l">예약됨</div></div>
+  <div class="stat s-exp"    onclick="applyStatFilter('expired')"><div class="stat-n" id="sN3">0</div><div class="stat-l">반납확인</div></div>
+  <div class="stat s-kept"   onclick="applyStatFilter('kept')"><div class="stat-n" id="sN6">0</div><div class="stat-l">반납완료</div></div>
+  <div class="stat s-ext"    onclick="applyStatFilter('all')"><div class="stat-n" id="sN4">0</div><div class="stat-l">외부보관</div></div>
+</div>
+
+<div class="page">
+<div class="locker-board-wrap" id="lockerBoardWrap">
+<div style="display:flex;flex-direction:column;gap:16px;">
+
+<div class="card" id="wallCard">
+  <div class="card-hd">
+    <div>
+      <div class="card-title">보관함 현황</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">클릭 → 상태변경·일정 / 🎲 → 비밀번호</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <div class="legend">
+        <div class="leg"><div class="leg-sq" style="background:#b8e8cc;border-color:#1e7a4e"></div>빈칸</div>
+        <div class="leg"><div class="leg-sq" style="background:#ffc890;border-color:#b05820"></div>보관중</div>
+        <div class="leg"><div class="leg-sq" style="background:#d0b8ff;border-color:#6830c0"></div>대여중</div>
+        <div class="leg"><div class="leg-sq" style="background:#b8d8ff;border-color:#3870b8"></div>예약</div>
+        <div class="leg"><div class="leg-sq" style="background:#ffb0b0;border-color:#c03030"></div>반납확인/완료</div>
+      </div>
+      <div class="filter-row">
+        <button class="fc on" data-f="all"      onclick="setF(this)">전체</button>
+        <button class="fc"    data-f="empty"    onclick="setF(this)">빈칸</button>
+        <button class="fc"    data-f="occupied" onclick="setF(this)">보관중</button>
+        <button class="fc"    data-f="rental"   onclick="setF(this)">대여중</button>
+        <button class="fc"    data-f="kept"     onclick="setF(this)">반납완료</button>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="wall-outer" id="mainWall"></div></div>
+  <div id="filterListPanel">
+    <div class="fl-panel-hd">
+      <div class="fl-panel-title" id="filterListTitle">목록</div>
+      <button class="fl-close" onclick="closeFilterList()">✕</button>
+    </div>
+    <div class="fl-list" id="filterListBody"></div>
+  </div>
+</div>
+
+<div class="card" id="extCard">
+  <div class="card-hd">
+    <div>
+      <div class="card-title">외부 보관</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">현장 외부·별도 보관 물품</div>
+    </div>
+    <button class="btn" onclick="openExtAdd()">＋ 물품 추가</button>
+  </div>
+  <div class="card-body"><div class="ext-grid" id="extGrid"></div></div>
+</div>
+
+</div>
+
+<div class="board-card" id="boardSidebar">
+  <div class="board-hd">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="board-live" id="boardLiveDot"></div>
+      <div class="board-title">📋 팀 게시판</div>
+    </div>
+    <div class="board-status" id="boardStatus">연결 중...</div>
+  </div>
+  <div class="board-compose">
+    <div class="compose-row">
+      <input class="compose-name" id="boardAuthor" type="text" placeholder="이름" maxlength="8">
+      <textarea class="compose-text" id="boardContent" placeholder="공지·메모를 입력하세요..." rows="2" maxlength="300"
+        onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){submitPost();event.preventDefault();}"></textarea>
+    </div>
+    <div class="compose-actions">
+      <label class="compose-pin"><input type="checkbox" id="boardPin"> 📌 고정</label>
+      <button class="compose-submit" id="boardSubmitBtn" onclick="submitPost()">올리기</button>
+    </div>
+  </div>
+  <div class="board-posts" id="boardPosts"><div class="board-connecting">🔄 연결 중...</div></div>
+</div>
+
+</div>
+
+<div class="card" id="pwCard" style="display:none;">
+  <div class="card-hd">
+    <div>
+      <div class="card-title">🔑 비밀번호 현황 <span id="pwAdminBadge" style="display:none;font-size:10px;background:#e07040;color:#fff;padding:2px 7px;border-radius:4px;vertical-align:middle;font-weight:700;">관리자</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">비밀번호 변경은 관리자만 가능합니다</div>
+    </div>
+  </div>
+  <div class="pw-grid" id="pwGrid"></div>
+</div>
+
+<div class="card" id="scheduleCard" style="display:none;">
+  <div class="card-hd" style="flex-wrap:wrap;gap:10px;">
+    <div>
+      <div class="card-title">📅 수령 준비 스케줄</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="schedDateLabel"></div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <div class="srch-wrap"><span class="srch-ico">🔍</span><input type="text" id="schedQ" placeholder="이름, 장비..." oninput="renderScheduleView()"></div>
+      <button class="btn" onclick="document.getElementById('naverXlsInput').click()" style="background:#03C75A;border-color:#03C75A;color:#fff;font-size:11px;">📦 주문 추가</button>
+      <button class="btn" onclick="printSchedule()" style="font-size:11px;">🖨 인쇄</button>
+      <button class="btn" onclick="openBatchMgr()" style="font-size:11px;">📂 주문서 관리</button>
+    </div>
+  </div>
+  <!-- 탭 -->
+  <div style="display:flex;border-bottom:2px solid var(--border);background:#faf8f5;padding:0 16px;gap:2px;overflow-x:auto;">
+    <button class="sch-tab on" data-tab="d2"     onclick="setSchedTab(this)">📦 D-2<span class="sch-tab-cnt" id="tabCnt_d2">0</span></button>
+    <button class="sch-tab"    data-tab="d1"     onclick="setSchedTab(this)">🔔 D-1<span class="sch-tab-cnt" id="tabCnt_d1">0</span></button>
+    <button class="sch-tab"    data-tab="d0"     onclick="setSchedTab(this)">🚀 당일<span class="sch-tab-cnt" id="tabCnt_d0">0</span></button>
+    <button class="sch-tab"    data-tab="future" onclick="setSchedTab(this)">📋 예정<span class="sch-tab-cnt" id="tabCnt_future">0</span></button>
+    <button class="sch-tab"    data-tab="past"   onclick="setSchedTab(this)">✅ 지난<span class="sch-tab-cnt" id="tabCnt_past">0</span></button>
+    <button class="sch-tab"    data-tab="nodate" onclick="setSchedTab(this)" style="color:var(--warning);">❓날짜없음<span class="sch-tab-cnt" id="tabCnt_nodate">0</span></button>
+    <button class="sch-tab"    data-tab="bydate" onclick="setSchedTab(this)">📆 날짜별<span class="sch-tab-cnt" id="tabCnt_bydate">0</span></button>
+  </div>
+  <div id="scheduleBody" style="padding:16px;display:flex;flex-direction:column;gap:10px;min-height:120px;"></div>
+</div>
+
+<div class="card" id="tableCard" style="display:none;">
+  <div class="card-hd">
+    <div class="card-title">📋 전체 일정</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div class="srch-wrap"><span class="srch-ico">🔍</span><input type="text" id="tblQ" placeholder="이름, 번호..." oninput="renderTable()"></div>
+      <select class="finp" id="tblSF" onchange="renderTable()" style="width:auto;font-size:11px;padding:7px 28px 7px 10px;">
+        <option value="all">전체 상태</option>
+        <option value="occupied">보관중</option>
+        <option value="rental">대여중</option>
+        <option value="reserved">예약물건 보관</option>
+        <option value="expired">반납확인</option>
+        <option value="kept">반납완료</option>
+        <option value="ext">외부보관</option>
+      </select>
+    </div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="tbl-wrap">
+      <table class="st">
+        <thead><tr><th>보관함</th><th>이름</th><th>품목</th><th>비밀번호</th><th>연락처</th><th>시작일</th><th>수령시간</th><th>종료일</th><th>반납시간</th><th>상태</th><th>메모</th></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="logCard" style="display:none;">
+  <div class="card-hd">
+    <div>
+      <div class="card-title">📜 보관 기록</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">모든 등록·수정·삭제 기록</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <select class="finp" id="logType" onchange="renderLog()" style="width:auto;font-size:11px;padding:6px 22px 6px 8px;"><option value="all">전체 기록</option><option value="pw">🎲 비번변경</option><option value="add">등록</option><option value="edit">수정</option><option value="del">삭제</option><option value="qs">상태변경</option></select>
+      <div class="srch-wrap"><span class="srch-ico">🔍</span><input type="text" id="logQ" placeholder="이름, 번호..." oninput="renderLog()"></div>
+      <button class="btn btn-del" style="font-size:11px;" onclick="clearLog()">초기화</button>
+    </div>
+  </div>
+  <div class="card-body" style="padding:0;"><div class="log-list" id="logList"></div></div>
+</div>
+
+</div>
+
+<div class="overlay" id="detailOvl">
+  <div class="modal modal-lg">
+    <div class="m-hd">
+      <div><div class="m-title" id="dtTitle">보관함 #00</div><div class="m-sub">일정을 선택해 수정하거나, 새 일정을 추가하세요</div></div>
+      <button class="m-close" onclick="closeO('detailOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="lk-header">
+        <div class="lk-big-num" id="dtNum">00</div>
+        <div>
+          <div style="font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">비밀번호</div>
+          <div class="pw-big" id="dtPwDisplay">----</div>
+        </div>
+        <button class="door-dice" onclick="changeOnePw(detailNum)" title="비밀번호 무작위 변경" style="position:static;font-size:18px;padding:6px 10px;">🎲</button>
+        <div id="dtStats"></div>
+      </div>
+      <div id="dtQuickStatus">
+        <label class="flbl">⚡ 빠른 상태 변경</label>
+        <div class="qs-row" id="dtQsRow"></div>
+      </div>
+      <div class="bk-list" id="dtList"></div>
+      <div style="margin:8px 0 4px;">
+        <label class="flbl" style="display:flex;align-items:center;gap:6px;">📌 보관함 메모 <span style="font-size:10px;color:var(--muted);font-weight:400;">(하드웨어 이슈, 특이사항 등)</span></label>
+        <div style="display:flex;gap:6px;">
+          <input class="finp" type="text" id="dtMemoInput" placeholder="예: 잠금 불량, 청소 필요..." style="flex:1;font-size:12px;" oninput="saveLkMemo()">
+        </div>
+      </div>
+      <button class="bk-add-btn" onclick="openBkAdd()">＋ 이 보관함에 새 일정 추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="bkOvl">
+  <div class="modal">
+    <div class="m-hd">
+      <div><div class="m-title" id="bkTitle">일정 추가</div><div class="m-sub" id="bkSub"></div></div>
+      <button class="m-close" onclick="closeO('bkOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div><label class="flbl">🔑 비밀번호</label><input class="finp finp-pw" type="text" id="bPw" placeholder="1234"></div>
+      <div><label class="flbl">📦 보관 품목</label><input class="finp" type="text" id="bItem" placeholder="캐리어, 가방 등"></div>
+      <div><label class="flbl">상태</label>
+        <select class="finp" id="bSt">
+          <option value="rental">대여중</option>
+          <option value="occupied">보관중</option>
+          <option value="reserved">예약물건 보관</option>
+          <option value="expired">반납확인</option>
+        </select>
+      </div>
+      <div><label class="flbl">사용자 이름</label><input class="finp" type="text" id="bName" placeholder="홍길동"></div>
+      <div><label class="flbl">연락처 (선택)</label><input class="finp" type="text" id="bContact" placeholder="010-0000-0000"></div>
+      <div class="two-col">
+        <div><label class="flbl">시작일</label><input class="finp" type="date" id="bStart"></div>
+        <div><label class="flbl">종료일</label><input class="finp" type="date" id="bEnd"></div>
+      </div>
+      <div><label class="flbl">메모</label><input class="finp" type="text" id="bNote" placeholder="특이사항..."></div>
+    </div>
+    <div class="m-ft">
+      <button class="btn-del" id="bDelBtn" onclick="deleteBk()" style="display:none">🗑 삭제</button>
+      <button class="btn" onclick="closeO('bkOvl')">취소</button>
+      <button class="btn-save" onclick="saveBk()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="extOvl">
+  <div class="modal">
+    <div class="m-hd">
+      <div><div class="m-title" id="extTitle">외부 보관 추가</div><div class="m-sub">현장 외부 또는 별도 보관 물품</div></div>
+      <button class="m-close" onclick="closeO('extOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div><label class="flbl">물품명</label><input class="finp" type="text" id="xItem" placeholder="캐리어 1개 등"></div>
+      <div><label class="flbl">보관자 이름</label><input class="finp" type="text" id="xName" placeholder="홍길동"></div>
+      <div><label class="flbl">연락처</label><input class="finp" type="text" id="xContact" placeholder="010-0000-0000"></div>
+      <div class="two-col">
+        <div><label class="flbl">시작일</label><input class="finp" type="date" id="xStart"></div>
+        <div><label class="flbl">종료일</label><input class="finp" type="date" id="xEnd"></div>
+      </div>
+      <div><label class="flbl">메모</label><input class="finp" type="text" id="xNote" placeholder="특이사항..."></div>
+    </div>
+    <div class="m-ft">
+      <button class="btn-del" id="xDelBtn" onclick="deleteExt()" style="display:none">🗑 삭제</button>
+      <button class="btn" onclick="closeO('extOvl')">취소</button>
+      <button class="btn-save" onclick="saveExt()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="msgOvl">
+  <div class="modal modal-lg">
+    <div class="m-hd">
+      <div><div class="m-title">💬 메시지 전송</div><div class="m-sub" id="msgSub"></div></div>
+      <button class="m-close" onclick="closeO('msgOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div style="background:#f0f7ff;border:1.5px solid #b8d4f0;border-radius:10px;padding:12px 14px;">
+        <div style="font-size:10px;font-weight:700;color:var(--blue);letter-spacing:1px;margin-bottom:8px;">✅ 자동 입력 정보</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;" id="msgChips"></div>
+      </div>
+      <div><label class="flbl">📄 미리보기</label><div class="msg-preview" id="msgPreview"></div></div>
+      <div class="msg-send-row">
+        <button class="btn-sms" id="smsBtnLabel" onclick="sendSMS()">📱 문자</button>
+        <button onclick="copyMsg()" style="flex:1;padding:11px;background:#444;border:none;color:white;border-radius:8px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;">📋 복사하기</button>
+      </div>
+      <div id="msgContactWarn" style="font-size:11px;color:var(--red);text-align:center;display:none;">⚠ 연락처 없음</div>
+      <div id="msgPcWarn" style="font-size:11px;color:var(--blue);text-align:center;display:none;background:#f0f7ff;border-radius:6px;padding:8px;">💻 PC에서는 복사 후 붙여넣기 하세요</div>
+      <div class="tpl-wrap">
+        <div class="tpl-hd" style="flex-direction:column;align-items:flex-start;gap:6px;">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button id="tplTab_talk"  onclick="switchTplTab('talk')"  style="font-size:11px;padding:3px 10px;border:1.5px solid #03c75a;border-radius:12px;background:#03c75a;color:white;font-weight:700;cursor:pointer;font-family:var(--sans);">💚 기본 톡톡용</button>
+            <button id="tplTab_phone" onclick="switchTplTab('phone')" style="font-size:11px;padding:3px 10px;border:1.5px solid var(--border);border-radius:12px;background:white;color:var(--text2);font-weight:600;cursor:pointer;font-family:var(--sans);">📱 기본 핸드폰용</button>
+            <button id="tplTab_talkB"  onclick="switchTplTab('talkB')"  style="font-size:11px;padding:3px 10px;border:1.5px solid var(--border);border-radius:12px;background:white;color:var(--text2);font-weight:600;cursor:pointer;font-family:var(--sans);">💚 54-103 톡톡용</button>
+            <button id="tplTab_phoneB" onclick="switchTplTab('phoneB')" style="font-size:11px;padding:3px 10px;border:1.5px solid var(--border);border-radius:12px;background:white;color:var(--text2);font-weight:600;cursor:pointer;font-family:var(--sans);">📱 54-103 핸드폰용</button>
+          </div>
+          <span class="tpl-vars">{이름} {번호} {품목} {비밀번호} {시작일} {종료일} {메모} {연락처}</span>
+        </div>
+        <textarea class="finp" id="msgTpl" rows="8" oninput="refreshPreview()" style="border:none;border-radius:0;font-size:12px;line-height:1.7;resize:vertical;"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" onclick="resetTpl()">기본값 복원</button>
+        <button class="btn btn-accent" onclick="saveTpl()">양식 저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="zoneMgrOvl">
+  <div class="modal modal-lg">
+    <div class="m-hd">
+      <div><div class="m-title">🗂 구역 관리</div><div class="m-sub">구역을 추가·수정·삭제합니다</div></div>
+      <button class="m-close" onclick="closeO('zoneMgrOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="zone-list" id="zoneMgrList"></div>
+      <button class="zone-add-btn" onclick="openZoneEdit(null)">＋ 새 구역 추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="zoneEditOvl">
+  <div class="modal">
+    <div class="m-hd">
+      <div><div class="m-title" id="zeTitle">구역 추가</div><div class="m-sub">구역 정보를 입력하세요</div></div>
+      <button class="m-close" onclick="closeO('zoneEditOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div><label class="flbl">구역 이름</label><input class="finp" type="text" id="zeName" placeholder="예: D구역"></div>
+      <div class="two-col">
+        <div><label class="flbl">열 수</label><input class="finp" type="number" id="zeCols" min="1" max="20" placeholder="5"></div>
+        <div><label class="flbl">행 수</label><input class="finp" type="number" id="zeRows" min="1" max="20" placeholder="7"></div>
+      </div>
+      <div><label class="flbl">시작 번호</label><input class="finp" type="number" id="zeStart" min="1" placeholder="54"></div>
+      <div><label class="flbl">칸 크기</label>
+        <select class="finp" id="zeSize">
+          <option value="lg">크게 (160×96)</option>
+          <option value="md">중간 (110×68)</option>
+          <option value="sm">작게 (82×54)</option>
+        </select>
+      </div>
+      <div id="zeInfo" style="background:#f8f6f2;border-radius:7px;padding:10px 12px;font-size:12px;color:var(--text2);"></div>
+    </div>
+    <div class="m-ft">
+      <button class="btn-del" id="zeDelBtn" onclick="deleteZone()" style="display:none">🗑 삭제</button>
+      <button class="btn" onclick="closeO('zoneEditOvl')">취소</button>
+      <button class="btn-save" onclick="saveZone()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 네이버 주문 임포트 모달 -->
+<div class="overlay" id="naverImportOvl" style="align-items:flex-start;padding:16px;overflow-y:auto;">
+  <div class="modal" style="max-width:900px;width:100%;max-height:92vh;overflow-y:auto;">
+    <div class="m-hd" style="position:sticky;top:0;background:white;z-index:10;border-bottom:1px solid var(--border);padding-bottom:14px;">
+      <div>
+        <div class="m-title">📦 네이버 주문 가져오기</div>
+        <div class="m-sub" id="naverImportSub">주문 내역을 확인하고 보관함을 배정하세요</div>
+      </div>
+      <button class="m-close" onclick="closeO('naverImportOvl')">✕</button>
+    </div>
+    <div class="m-body" style="padding:0;">
+      <!-- 파싱 오류/안내 -->
+      <div id="naverImportWarn" style="display:none;background:#fff8e1;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;margin:14px 14px 0;"></div>
+      <!-- 컬럼 매핑 선택 -->
+      <div id="naverColMapWrap" style="display:none;padding:14px;background:#f8f6f2;border-bottom:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:8px;">📋 컬럼 매핑 (자동 인식 실패 시 직접 선택)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;" id="naverColMapGrid"></div>
+        <button class="btn btn-accent" style="margin-top:10px;font-size:12px;" onclick="applyNaverColMap()">✅ 적용</button>
+      </div>
+      <!-- 주문 목록 테이블 -->
+      <div style="overflow-x:auto;">
+        <table class="st" id="naverImportTable" style="min-width:700px;">
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" id="naverCheckAll" onchange="naverToggleAll(this.checked)"></th>
+              <th>고객명</th>
+              <th>연락처</th>
+              <th>장비명 / 악세사리</th>
+              <th>시작일</th>
+              <th>반납일</th>
+              <th>수령</th>
+              <th>배송메모</th>
+            </tr>
+          </thead>
+          <tbody id="naverImportBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="m-ft" style="position:sticky;bottom:0;background:white;border-top:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="font-size:12px;color:var(--muted);" id="naverImportCount">0건 선택됨</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="closeO('naverImportOvl')">닫기</button>
+        <button class="btn-save" onclick="saveNaverImport()">✅ 선택 항목 등록</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 스케줄 항목 편집 모달 -->
+<div class="overlay" id="schedEditOvl">
+  <div class="modal">
+    <div class="m-hd">
+      <div><div class="m-title">✏️ 스케줄 수정</div><div class="m-sub" id="schedEditSub"></div></div>
+      <button class="m-close" onclick="closeO('schedEditOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div>
+        <label class="flbl">👤 고객명</label>
+        <input class="finp" type="text" id="seditName" placeholder="홍길동">
+      </div>
+      <div>
+        <label class="flbl">📞 연락처</label>
+        <input class="finp" type="text" id="seditContact" placeholder="010-0000-0000">
+      </div>
+      <div>
+        <label class="flbl">📦 장비명</label>
+        <input class="finp" type="text" id="seditItem" placeholder="소니 A7IV">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <label class="flbl">📅 시작일</label>
+          <input class="finp" type="date" id="seditStart">
+        </div>
+        <div>
+          <label class="flbl">📅 반납일</label>
+          <input class="finp" type="date" id="seditEnd">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <label class="flbl">🕐 수령시간</label>
+          <input class="finp" type="time" id="seditStartTime">
+        </div>
+        <div>
+          <label class="flbl">🕐 반납시간</label>
+          <input class="finp" type="time" id="seditEndTime">
+        </div>
+      </div>
+      <div>
+        <label class="flbl">🚚 수령방법</label>
+        <select class="finp" id="seditDelivery">
+          <option value="방문">방문</option>
+          <option value="택배">택배</option>
+          <option value="무인실">무인실</option>
+          <option value="퀵">퀵</option>
+        </select>
+      </div>
+    </div>
+    <div class="m-ft">
+      <button class="btn" onclick="closeO('schedEditOvl')">취소</button>
+      <button class="btn-save" onclick="saveSchedEdit()">✅ 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 스케줄 → 보관함 배정 모달 -->
+<div class="overlay" id="schedLockerOvl">
+  <div class="modal">
+    <div class="m-hd">
+      <div><div class="m-title">🔐 보관함 배정</div><div class="m-sub" id="schedLockerSub"></div></div>
+      <button class="m-close" onclick="closeO('schedLockerOvl')">✕</button>
+    </div>
+    <div class="m-body">
+      <div id="schedLockerInfo" style="background:#f8f6f2;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.8;margin-bottom:4px;"></div>
+      <div>
+        <label class="flbl">🔢 보관함 번호</label>
+        <select class="finp" id="schedLockerNum" style="font-size:13px;"></select>
+        <!-- 현재 보관함 상황 미리보기 -->
+        <div id="schedLockerPreview" style="margin-top:6px;font-size:11px;border-radius:7px;padding:7px 10px;display:none;"></div>
+      </div>
+      <div>
+        <label class="flbl">📊 상태</label>
+        <select class="finp" id="schedLockerStatus">
+          <option value="reserved">예약물건 보관</option>
+          <option value="rental">대여중</option>
+          <option value="occupied">보관중</option>
+        </select>
+      </div>
+      <div>
+        <label class="flbl">🔑 비밀번호</label>
+        <div style="display:flex;gap:6px;">
+          <input class="finp finp-pw" type="text" id="schedLockerPw" placeholder="1234" style="flex:1;">
+          <button onclick="document.getElementById('schedLockerPw').value=rand4();return false;" style="padding:8px 14px;border:1.5px solid var(--border);border-radius:7px;background:white;font-size:18px;cursor:pointer;transition:all .14s;" title="랜덤 비밀번호">🎲</button>
+        </div>
+      </div>
+      <div>
+        <label class="flbl">📝 메모</label>
+        <input class="finp" type="text" id="schedLockerNote" placeholder="특이사항...">
+      </div>
+      <div style="margin-top:4px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--text2);">
+          <input type="checkbox" id="schedLockerAutoDelete" checked style="width:15px;height:15px;accent-color:var(--orange);">
+          배정 완료 후 스케줄에서 자동 삭제
+        </label>
+      </div>
+    </div>
+    <div class="m-ft">
+      <button class="btn" onclick="closeO('schedLockerOvl')">취소</button>
+      <button class="btn-save" onclick="saveSchedToLocker()">✅ 보관함에 등록</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="mobileLogoutBtn" style="display:none;position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));right:16px;z-index:500;">
+  <button onclick="doLogout()" style="background:white;border:1.5px solid var(--border);border-radius:24px;padding:10px 16px;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.15);display:flex;align-items:center;gap:6px;">
+    <span id="mobileUserName">👤</span>
+    <span style="color:#aaa;font-size:10px;">로그아웃</span>
+  </button>
+</div>
+
+<script>
+var DB = {
+  zones: [
+    {id:'zA', name:'A구역', cols:5, rows:7, start:1,  size:'lg'},
+    {id:'zB', name:'B구역', cols:8, rows:2, start:36, size:'md'},
+    {id:'zC', name:'C구역', cols:2, rows:1, start:52, size:'md'}
+  ],
+  lockers:{}, pw:{}, qs:{}, external:[], logs:[], schedule:[], lockerMemos:{}
+};
+
+var bkTarget = null;  // 일정 추가/수정 대상
+
+var SAVE_KEY = 'hjlocker_v1';
+
+function save() {
+  if (DB.logs && DB.logs.length > 100) DB.logs = DB.logs.slice(0, 100);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(DB)); } catch(e) {}
+  if (window._fbRef) _fbPush();
+}
+
+function load() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem('hapjeong7') || localStorage.getItem('hapjeong6');
+    if (raw) { var p = JSON.parse(raw); if (p && p.zones) DB = p; }
+  } catch(e) {}
+  if (!DB.zones)    DB.zones = [];
+  if (!DB.lockers)  DB.lockers = {};
+  if (!DB.external) DB.external = [];
+  if (!DB.logs)     DB.logs = [];
+  if (!DB.pw)       DB.pw = {};
+  if (!DB.qs)       DB.qs = {};
+  if (!DB.schedule)    DB.schedule = [];
+  if (!DB.lockerMemos) DB.lockerMemos = {};
+  // id 없는 기존 스케줄 항목 마이그레이션
+  if (DB.schedule) DB.schedule.forEach(function(s){ if (!s.id) s.id = genId(); });
+  if (DB.lockerMeta) {
+    Object.keys(DB.lockerMeta).forEach(function(k) {
+      var m = DB.lockerMeta[k];
+      if (m.pw && !DB.pw[k])          DB.pw[k] = m.pw;
+      if (m.quickStatus && !DB.qs[k]) DB.qs[k] = m.quickStatus;
+    });
+    delete DB.lockerMeta;
+  }
+  if (!DB.zones.length) {
+    DB.zones = [
+      {id:'zA', name:'A구역', cols:5, rows:7, start:1,  size:'lg'},
+      {id:'zB', name:'B구역', cols:8, rows:2, start:36, size:'md'},
+      {id:'zC', name:'C구역', cols:2, rows:1, start:52, size:'md'}
+    ];
+  }
+}
+
+function today() { var d=new Date(); var mm=String(d.getMonth()+1).padStart(2,'0'); var dd=String(d.getDate()).padStart(2,'0'); return d.getFullYear()+'-'+mm+'-'+dd; }
+function genId()  { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function nowStr() {
+  var d = new Date();
+  return (d.getMonth()+1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function rand4() { return String(1000 + Math.floor(Math.random() * 9000)); }
+
+function getPw(num) { return DB.pw[String(num)] || ''; }
+function setPw(num, val) { DB.pw[String(num)] = String(val); }
+function getQs(num) { return DB.qs[String(num)] || 'empty'; }
+function setQs(num, val) {
+  DB.qs[String(num)] = String(val);
+  window._localQsChanges[String(num)] = String(val);
+}
+function getLocked(num) {
+  if (!DB.lockers[String(num)]) DB.lockers[String(num)] = [];
+  return DB.lockers[String(num)];
+}
+function peekLocked(num) {
+  return DB.lockers[String(num)] || [];
+}
+function zoneNums(z) {
+  var nums = [];
+  for (var r = 0; r < z.rows; r++) for (var c = 0; c < z.cols; c++) nums.push(z.start + r * z.cols + c);
+  return nums;
+}
+function allNums() {
+  var result = [];
+  for (var i = 0; i < DB.zones.length; i++) result = result.concat(zoneNums(DB.zones[i]));
+  return result;
+}
+function bkStatus(bk) {
+  if (!bk || !bk.status) return 'empty';
+  if ((bk.status === 'occupied' || bk.status === 'rental') && bk.endDate && bk.endDate < today()) return 'expired';
+  return bk.status;
+}
+function topBk(num) {
+  var list = peekLocked(num), found = null;
+  for (var i = 0; i < list.length; i++) { if (bkStatus(list[i]) === 'expired')  { found = list[i]; break; } }
+  if (!found) for (var i = 0; i < list.length; i++) { if (bkStatus(list[i]) === 'occupied')  { found = list[i]; break; } }
+  if (!found) for (var i = 0; i < list.length; i++) { if (bkStatus(list[i]) === 'rental')    { found = list[i]; break; } }
+  if (!found) for (var i = 0; i < list.length; i++) { if (bkStatus(list[i]) === 'reserved')  { found = list[i]; break; } }
+  if (!found) for (var i = 0; i < list.length; i++) { if (bkStatus(list[i]) === 'kept')      { found = list[i]; break; } }
+  return found;
+}
+function lkSt(num) { var bk = topBk(num); return bk ? bkStatus(bk) : getQs(num); }
+
+var ST_LBL   = {empty:'빈 보관함', occupied:'보관중', rental:'대여중', reserved:'보관(안내미발송)', expired:'기간 초과', ext:'외부보관', kept:'반납완료'};
+var ST_BD    = {empty:'bd-empty', occupied:'bd-occupied', rental:'bd-rental', reserved:'bd-reserved', expired:'bd-expired', ext:'bd-ext', kept:'bd-expired'};
+var ST_COLOR = {empty:'var(--green)', occupied:'var(--orange)', rental:'var(--purple)', reserved:'#0284c7', expired:'var(--red)', ext:'var(--amber)', kept:'var(--red)'};
+var ACT_LBL  = {add:'등록', edit:'수정', del:'삭제', qs:'상태변경', pw:'비번변경', extAdd:'외부등록', extEdit:'외부수정', extDel:'외부삭제'};
+var ACT_CLR  = {add:'var(--green)', edit:'var(--blue)', del:'var(--red)', qs:'var(--purple)', pw:'#0d9488', extAdd:'var(--amber)', extEdit:'var(--amber)', extDel:'var(--red)'};
+
+function stLbl(s)  { return ST_LBL[s]   || s; }
+function stBd(s)   { return ST_BD[s]    || ''; }
+function stColor(s){ return ST_COLOR[s] || '#999'; }
+function actLbl(a) { return ACT_LBL[a]  || a; }
+function actClr(a) { return ACT_CLR[a]  || '#999'; }
+
+function addLog(action, num, name, item, detail) {
+  DB.logs.unshift({id:genId(), time:nowStr(), action:action, num:num, name:name||'', item:item||'', detail:detail||''});
+  if (DB.logs.length > 500) DB.logs = DB.logs.slice(0, 500);
+}
+
+var curView = 'locker';
+function openView(v) {
+  curView = v;
+  var cards = {locker:['wallCard','extCard'], pw:['pwCard'], table:['tableCard'], log:['logCard'], schedule:['scheduleCard']};
+  ['wallCard','extCard','pwCard','tableCard','logCard','scheduleCard'].forEach(function(id) { var el=document.getElementById(id); if(el) el.style.display='none'; });
+  (cards[v]||[]).forEach(function(id) { var el=document.getElementById(id); if(el) el.style.display=''; });
+  var wrap=document.getElementById('lockerBoardWrap'), sidebar=document.getElementById('boardSidebar');
+  if(wrap)    wrap.style.display    = (v==='locker') ? '' : 'none';
+  if(sidebar) sidebar.style.display = (v==='locker') ? '' : 'none';
+  ['navLocker','navPw','navTable','navLog','navSchedule'].forEach(function(id) { var el=document.getElementById(id); if(el) el.classList.remove('btn-accent'); });
+  var nav = {locker:'navLocker', pw:'navPw', table:'navTable', log:'navLog', schedule:'navSchedule'};
+  if(nav[v]) { var el=document.getElementById(nav[v]); if(el) el.classList.add('btn-accent'); }
+  if(v==='table')    renderTable();
+  if(v==='log')      renderLog();
+  if(v==='pw')       renderPwView();
+  if(v==='schedule') renderScheduleView();
+}
+
+function renderStats() {
+  var nums=allNums(), cnt={empty:0,occupied:0,rental:0,reserved:0,expired:0,kept:0};
+  for (var i=0;i<nums.length;i++) { var st=lkSt(nums[i]); if(cnt[st]!==undefined) cnt[st]++; }
+  document.getElementById('sN0').textContent = cnt.empty;
+  document.getElementById('sN1').textContent = cnt.occupied;
+  document.getElementById('sN5').textContent = cnt.rental;
+  document.getElementById('sN2').textContent = cnt.reserved;
+  document.getElementById('sN3').textContent = cnt.expired;
+  document.getElementById('sN6').textContent = cnt.kept || '0';
+  var extCount=0;
+  for (var i=0;i<DB.external.length;i++) if(DB.external[i].active) extCount++;
+  document.getElementById('sN4').textContent = extCount;
+}
+
+var curFilter = 'all';
+function applyStatFilter(s) {
+  openView('locker');
+  var els=document.querySelectorAll('.fc'), found=null;
+  els.forEach(function(b){ if(b.getAttribute('data-f')===s) found=b; });
+  if(!found) els.forEach(function(b){ if(b.getAttribute('data-f')==='all') found=b; });
+  if(found) setF(found);
+  showFilterList(s);
+}
+function _copyReservedMsg(num) {
+  var bk=topBk(num); if(!bk) return;
+  var msg=fillTpl(getTpl('talk',num),bk,num);
+  copyText(msg);
+  toast('✅ 안내문 복사됨');
+}
+function showFilterList(status) {
+  var panel=document.getElementById('filterListPanel'); if(!panel) return;
+  var allN=allNums();
+  var listN=status==='all'?allN:allN.filter(function(n){ return lkSt(n)===status; });
+  var lbl={empty:'빈칸',occupied:'보관중',rental:'대여중',reserved:'보관(안내미발송)',expired:'반납확인',kept:'반납완료',all:'전체'};
+  if(!listN.length){ panel.style.display='none'; return; }
+  var titleEl=document.getElementById('filterListTitle');
+  if(titleEl) titleEl.textContent=(lbl[status]||status)+' 보관함 ('+listN.length+'개)';
+  var body=document.getElementById('filterListBody'); if(!body) return;
+  var rows=[];
+  if(status==='reserved') {
+    for(var i=0;i<listN.length;i++) {
+      var num=listN[i], bk=topBk(num), pw=getPw(num);
+      if(!bk) continue;
+      rows.push('<div style="padding:12px 14px;border-bottom:1px solid #f0ede8;">'
+        +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+          +'<div style="display:flex;align-items:center;gap:8px;cursor:pointer;" onclick="openDetail('+num+')">'
+            +'<span style="font-family:var(--mono);font-size:16px;font-weight:800;color:#0284c7;">'+String(num).padStart(2,'0')+'번</span>'
+            +'<span style="font-weight:700;font-size:13px;">'+(bk.name||'이름없음')+'</span>'
+            +(bk.item?'<span style="font-size:11px;color:var(--muted);">'+bk.item+'</span>':'')
+          +'</div>'
+          +'<button onclick="_copyReservedMsg('+num+')" style="background:#0284c7;color:white;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;">📋 안내문복사</button>'
+        +'</div>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px;">'
+          +(bk.contact?'<span style="background:#f0f9ff;color:#0284c7;border:1px solid #bae6fd;border-radius:4px;padding:2px 7px;">📞 '+bk.contact+'</span>':'')
+          +'<span style="background:#f8f6f2;border:1px solid var(--border);border-radius:4px;padding:2px 7px;">🔑 '+pw+'</span>'
+          +(bk.startDate||bk.endDate?'<span style="background:#f8f6f2;border:1px solid var(--border);border-radius:4px;padding:2px 7px;">📅 '+(bk.startDate||'?')+'~'+(bk.endDate||'?')+'</span>':'')
+          +(bk.note?'<span style="background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:2px 7px;">📝 '+bk.note+'</span>':'')
+        +'</div>'
+      +'</div>');
+    }
+    if(!rows.length){ panel.style.display='none'; return; }
+  } else {
+    for(var i=0;i<listN.length;i++) {
+      var num=listN[i], st=lkSt(num), bk=topBk(num), pw=getPw(num);
+      var nm=bk&&bk.name?bk.name+(bk.item?' · '+bk.item:''):'';
+      var dt=bk&&bk.endDate?' ~'+bk.endDate:'';
+      rows.push('<div class="fl-row" onclick="openDetail('+num+')">'
+        +'<div class="fl-num">'+String(num).padStart(2,'0')+'</div>'
+        +'<div class="fl-info">'
+          +'<span class="badge '+stBd(st)+'"><span class="bd-dot"></span>'+stLbl(st)+'</span>'
+          +(nm?'<span class="fl-name">'+nm+'</span>':'')
+          +(dt?'<span class="fl-date">'+dt+'</span>':'')
+        +'</div>'
+        +(pw?'<div class="fl-pw">'+pw+'</div>':'')
+      +'</div>');
+    }
+  }
+  body.innerHTML=rows.join('');
+  panel.style.display='block';
+}
+function closeFilterList(){ var el=document.getElementById('filterListPanel'); if(el) el.style.display='none'; }
+function setF(btn) {
+  document.querySelectorAll('.fc').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on'); curFilter=btn.dataset.f; renderWall();
+}
+
+function renderWall() {
+  var wall=document.getElementById('mainWall'); wall.innerHTML='';
+  for(var zi=0;zi<DB.zones.length;zi++) {
+    var z=DB.zones[zi];
+    var zDiv=document.createElement('div'); zDiv.className='wall-zone';
+    var zLbl=document.createElement('div'); zLbl.className='wall-zone-label';
+    var endNum=z.start+z.cols*z.rows-1;
+    zLbl.innerHTML='<span>'+z.name+' <span style="color:#aaa">'+z.cols+'×'+z.rows+' / '+z.start+'~'+endNum+'번</span></span>';
+    var editBtn=document.createElement('button'); editBtn.className='wall-zone-edit'; editBtn.textContent='✏ 수정';
+    (function(zid){ editBtn.addEventListener('click',function(e){ e.stopPropagation(); openZoneEdit(zid); }); })(z.id);
+    zLbl.appendChild(editBtn); zDiv.appendChild(zLbl);
+    for(var r=0;r<z.rows;r++) {
+      var row=document.createElement('div'); row.className='wall-row';
+      for(var c=0;c<z.cols;c++) {
+        var num=z.start+r*z.cols+c, st=lkSt(num), bk=topBk(num), pw=getPw(num), list=peekLocked(num);
+        if(curFilter!=='all'&&st!==curFilter&&!(curFilter==='kept'&&st==='expired')) {
+          var ph=document.createElement('div'); ph.className='door empty door-'+z.size; ph.style.visibility='hidden'; row.appendChild(ph); continue;
+        }
+        var door=document.createElement('div'); door.className='door '+st+' door-'+z.size; door.dataset.num=num;
+        if(list.length>1) { var cb=document.createElement('div'); cb.className='door-cnt'; cb.textContent=list.length+'건'; door.appendChild(cb); }
+        var topRow=document.createElement('div'); topRow.className='door-top';
+        var nd=document.createElement('div'); nd.className='door-num'; nd.textContent=String(num).padStart(2,'0'); topRow.appendChild(nd);
+        if(bk&&bk.item) { var it=document.createElement('div'); it.className='door-item'; it.textContent=bk.item; topRow.appendChild(it); }
+        door.appendChild(topRow);
+        if(bk&&bk.name) { var nm=document.createElement('div'); nm.className='door-name'; nm.textContent=bk.name; door.appendChild(nm); }
+        if(bk&&bk.endDate&&st!=='empty') { var dd=document.createElement('div'); dd.className='door-date'; dd.textContent='~'+bk.endDate; door.appendChild(dd); }
+        if(pw) { var pb=document.createElement('div'); pb.className='door-pw'; pb.textContent=pw; door.appendChild(pb); }
+        if(DB.lockerMemos&&DB.lockerMemos[String(num)]) { var mb=document.createElement('div'); mb.className='door-memo'; mb.textContent='📌'; door.appendChild(mb); }
+        var diceBtn=document.createElement('button'); diceBtn.className='door-dice'; diceBtn.textContent='🎲'; diceBtn.title='비밀번호 변경';
+        (function(n){ diceBtn.addEventListener('click',function(e){ e.stopPropagation(); changeOnePw(n); }); })(num);
+        door.appendChild(diceBtn);
+        (function(n){ door.addEventListener('click',function(){ openDetail(n); }); })(num);
+        row.appendChild(door);
+      }
+      zDiv.appendChild(row);
+    }
+    wall.appendChild(zDiv);
+  }
+}
+
+function changeOnePw(num) {
+  confirmAction(String(num).padStart(2,'0')+'번 비밀번호를 바꾸겠습니까?', '변경', function() {
+    var pw=rand4(); setPw(num,pw);
+    addLog('pw',num,'','','새 비밀번호: '+pw);
+    save(); renderAll();
+    toast('🎲 '+String(num).padStart(2,'0')+'번 비밀번호 → '+pw);
+    if(detailNum===num) { var el=document.getElementById('dtPwDisplay'); if(el){ el.textContent=pw; el.className='pw-big'; } }
+  });
+}
+
+function renderPwView() {
+  var grid=document.getElementById('pwGrid'); grid.innerHTML='';
+  var nums=allNums();
+  for(var i=0;i<nums.length;i++) {
+    var num=nums[i], st=lkSt(num), pw=getPw(num);
+    var card=document.createElement('div'); card.className='pw-card st-'+st;
+    var numEl=document.createElement('div'); numEl.className='pw-num'; numEl.textContent=String(num).padStart(2,'0');
+    var pwEl=document.createElement('div'); pwEl.className=pw?'pw-val':'pw-val no-pw'; pwEl.textContent=pw||'미설정';
+    var btn=document.createElement('button'); btn.className='door-dice'; btn.textContent='🎲'; btn.style.cssText='position:static;background:#f0ede8;padding:2px 6px;';
+    (function(n){ btn.addEventListener('click',function(e){ e.stopPropagation(); changeOnePw(n); }); })(num);
+    card.appendChild(numEl); card.appendChild(pwEl); card.appendChild(btn);
+    (function(n){ card.addEventListener('click',function(){ openDetail(n); }); })(num);
+    grid.appendChild(card);
+  }
+}
+
+var _memoTimer = null;
+function saveLkMemo() {
+  if (!detailNum) return;
+  var val = (document.getElementById('dtMemoInput').value || '').trim();
+  if (!DB.lockerMemos) DB.lockerMemos = {};
+  if (val) DB.lockerMemos[String(detailNum)] = val;
+  else delete DB.lockerMemos[String(detailNum)];
+  // 벽 뱃지는 즉시 반영
+  document.querySelectorAll('[data-num="'+detailNum+'"]').forEach(function(d){
+    var old = d.querySelector('.door-memo');
+    if (old) d.removeChild(old);
+    if (val) { var m=document.createElement('div'); m.className='door-memo'; m.textContent='📌'; d.appendChild(m); }
+  });
+  // Firebase 저장은 1초 debounce
+  clearTimeout(_memoTimer);
+  _memoTimer = setTimeout(function() { save(); }, 1000);
+}
+
+function quickSet(num, status) {
+  setQs(num, status);
+  addLog('qs', num, '', '', '빠른상태: '+stLbl(status));
+  save();
+
+  // 해당 보관함 door만 직접 업데이트 (renderAll 호출 안 함 → 다른 보관함 건드리지 않음)
+  var stClasses=['empty','occupied','rental','reserved','expired','kept'];
+  document.querySelectorAll('[data-num="'+num+'"]').forEach(function(d){
+    stClasses.forEach(function(s){ d.classList.remove(s); });
+    d.classList.add(status);
+  });
+
+  // 통계바만 갱신
+  renderStats();
+
+  // 모달 내부 UI 갱신
+  var qsRow=document.getElementById('dtQsRow');
+  if(qsRow) qsRow.querySelectorAll('.qs-btn').forEach(function(btn){
+    var s=btn.dataset.status;
+    btn.classList.toggle('qs-on',        s===status && s!=='reserved' && s!=='kept');
+    btn.classList.toggle('qs-reserved-on', s==='reserved' && status==='reserved');
+    btn.classList.toggle('qs-kept-on',     s==='kept'     && status==='kept');
+  });
+  var statsEl=document.getElementById('dtStats');
+  if(statsEl) statsEl.innerHTML='<div class="lk-stat-row"><span style="color:'+stColor(status)+'">● '+stLbl(status)+'</span></div>';
+  var numEl=document.getElementById('dtNum'); if(numEl) numEl.style.color=stColor(status);
+  var lkHd=document.querySelector('.lk-header');
+  if(lkHd) { var colorMap={empty:'#d4f0e0',occupied:'#ffe0c0',rental:'#e8d8ff',reserved:'#e0f2fe',expired:'#ffd6d6',kept:'#ffd6d6'}; lkHd.style.background=colorMap[status]||'#f8f6f2'; lkHd.style.borderRadius='8px'; lkHd.style.padding='10px 12px'; lkHd.style.marginBottom='10px'; }
+
+  toast('⚡ '+stLbl(status)+'으로 변경되었습니다');
+}
+
+var detailNum = null;
+
+function openDetail(num) {
+  detailNum = num;
+  document.getElementById('dtTitle').textContent = '보관함 #'+String(num).padStart(2,'0');
+  document.getElementById('dtNum').textContent   = String(num).padStart(2,'0');
+  var pw=getPw(num), pwEl=document.getElementById('dtPwDisplay');
+  pwEl.textContent=pw||'----'; pwEl.className=pw?'pw-big':'pw-big pw-empty';
+  var list=peekLocked(num), cnt={occupied:0,rental:0,reserved:0,expired:0,kept:0};
+  for(var i=0;i<list.length;i++) { var s=bkStatus(list[i]); if(cnt[s]!==undefined) cnt[s]++; }
+  var parts=[];
+  if(cnt.expired>0)  parts.push('<span style="color:var(--red)">⚠ 초과 '+cnt.expired+'건</span>');
+  if(cnt.occupied>0) parts.push('<span style="color:var(--orange)">● 보관중 '+cnt.occupied+'건</span>');
+  if(cnt.rental>0)   parts.push('<span style="color:var(--purple)">● 대여중 '+cnt.rental+'건</span>');
+  if(cnt.reserved>0) parts.push('<span style="color:var(--blue)">● 예약 '+cnt.reserved+'건</span>');
+  if(cnt.kept>0)     parts.push('<span style="color:var(--red)">✅ 반납완료 '+cnt.kept+'건</span>');
+  if(!parts.length)  { var qs=getQs(num); parts.push('<span style="color:'+stColor(qs)+'">● '+stLbl(qs)+'</span>'); }
+  document.getElementById('dtStats').innerHTML=parts.map(function(p){ return '<div class="lk-stat-row">'+p+'</div>'; }).join('');
+  var curQs=getQs(num), qsRow=document.getElementById('dtQsRow');
+  if(qsRow) {
+    var qsBtns=[{s:'empty',ico:'🟢',lbl:'빈 보관함',sub:'사용 가능'},{s:'occupied',ico:'📦',lbl:'보관중',sub:'짐 보관'},{s:'rental',ico:'🔄',lbl:'대여중',sub:'장비 대여'},{s:'reserved',ico:'📝',lbl:'예약물건 보관',sub:'예약 확정'},{s:'kept',ico:'✅',lbl:'반납완료',sub:'반납 처리'}];
+    qsRow.innerHTML='';
+    qsBtns.forEach(function(b) {
+      var btn=document.createElement('button');
+      btn.className='qs-btn'+(b.s===curQs?' qs-on':'')+(b.s==='reserved'&&curQs==='reserved'?' qs-reserved-on':'')+(b.s==='kept'&&curQs==='kept'?' qs-kept-on':'');
+      btn.dataset.status=b.s;
+      btn.innerHTML='<div class="qs-ico">'+b.ico+'</div><div style="font-weight:700;font-size:13px">'+b.lbl+'</div><div style="font-size:10px;color:var(--muted)">'+b.sub+'</div>';
+      (function(s){ btn.addEventListener('click',function(){ quickSet(num,s); }); })(b.s);
+      qsRow.appendChild(btn);
+    });
+  }
+  renderDtList(num);
+  var _memoEl = document.getElementById('dtMemoInput');
+  if (_memoEl) _memoEl.value = (DB.lockerMemos && DB.lockerMemos[String(num)]) || '';
+  openO('detailOvl');
+}
+
+function renderDtList(num) {
+  var listEl = document.getElementById('dtList');
+  var all = peekLocked(num);
+  if (!all.length) {
+    listEl.innerHTML = '<div class="bk-empty-msg">📭 등록된 일정이 없어요<br><small>아래 버튼으로 일정을 추가하세요</small></div>';
+    return;
+  }
+  var ord = {expired:0, occupied:1, rental:2, reserved:3};
+  all.sort(function(a,b){
+    var da = ord[bkStatus(a)] !== undefined ? ord[bkStatus(a)] : 9;
+    var db2= ord[bkStatus(b)] !== undefined ? ord[bkStatus(b)] : 9;
+    return da - db2;
+  });
+  listEl.innerHTML = all.map(function(bk) {
+    var st = bkStatus(bk);
+    return '<div class="bk-item bk-' + st + '" style="flex-wrap:wrap;gap:8px;">' +
+      '<div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">' +
+      '<button onclick="quickDeleteBk(\'' + bk.id + '\',' + num + ')" style="font-size:12px;padding:6px 14px;border:1.5px solid var(--red);border-radius:6px;background:#fff0f0;color:var(--red);font-weight:700;cursor:pointer;font-family:var(--sans);white-space:nowrap;width:100%;">일정 삭제</button>' +
+      '<button onclick="copyBkMsg(\'' + bk.id + '\',' + num + ',\'talk\')" style="font-size:11px;padding:5px 10px;border:1.5px solid #03c75a;border-radius:6px;background:#f0fff6;color:#03823a;font-weight:700;cursor:pointer;font-family:var(--sans);white-space:nowrap;width:100%;">💚 톡톡용 복사</button>' +
+      '<button onclick="copyBkMsg(\'' + bk.id + '\',' + num + ',\'phone\')" style="font-size:11px;padding:5px 10px;border:1.5px solid #0284c7;border-radius:6px;background:#f0f7ff;color:#0284c7;font-weight:700;cursor:pointer;font-family:var(--sans);white-space:nowrap;width:100%;">📱 핸드폰용 복사</button>' +
+      '</div>' +
+      '<div class="bk-pw" style="cursor:pointer" onclick="openBkEdit(\'' + bk.id + '\')">' + (bk.pw||'----') + '</div>' +
+      '<div class="bk-info" onclick="openBkEdit(\'' + bk.id + '\')">' +
+        '<div class="bk-name">' + (bk.name||'이름 없음') + (bk.item ? ' <span style="font-size:11px;color:var(--muted);font-weight:400">· ' + bk.item + '</span>' : '') + '</div>' +
+        '<div class="bk-date">' + (bk.startDate||'?') + ' ~ ' + (bk.endDate||'?') + (bk.contact ? ' · ' + bk.contact : '') + '</div>' +
+        (bk.note ? '<div class="bk-note">' + bk.note + '</div>' : '') +
+      '</div>' +
+      '<div class="bk-right">' +
+        '<span class="badge ' + stBd(st) + '"><span class="bd-dot"></span>' + stLbl(st) + '</span>' +
+        '<button class="msg-btn" onclick="openMsg(\'' + bk.id + '\',' + num + ')" title="메시지">💬</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function quickDeleteBk(id, num) {
+  var _chkList = peekLocked(num), bk = null;
+  for(var i=0;i<_chkList.length;i++) if(_chkList[i].id===id){ bk=_chkList[i]; break; }
+  if(!bk) return;
+  confirmAction((bk.name||'이 일정')+'을 삭제하시겠습니까?', '삭제', function() {
+    var freshList = getLocked(num);
+    var freshBk = null;
+    for(var j=0;j<freshList.length;j++) if(freshList[j].id===id){ freshBk=freshList[j]; break; }
+    addLog('del', num, (freshBk||bk).name, (freshBk||bk).item, '삭제됨');
+    DB.lockers[String(num)] = freshList.filter(function(b){ return b.id!==id; });
+    save(); renderAll(); closeO('detailOvl');
+    toast('🗑 일정이 삭제되었습니다');
+  });
+}
+
+function openBkAdd() {
+  bkTarget={num:detailNum,id:null};
+  document.getElementById('bkTitle').textContent='새 일정 — 보관함 #'+String(detailNum).padStart(2,'0');
+  document.getElementById('bkSub').textContent='새 일정을 등록합니다';
+  document.getElementById('bPw').value=getPw(detailNum);
+  document.getElementById('bItem').value='';
+  document.getElementById('bSt').value='reserved';
+  document.getElementById('bName').value='';
+  document.getElementById('bContact').value='010';
+  document.getElementById('bStart').value=today();
+  document.getElementById('bEnd').value='';
+  document.getElementById('bNote').value='';
+  document.getElementById('bDelBtn').style.display='none';
+  openO('bkOvl');
+}
+
+function openBkEdit(id) {
+  var list=getLocked(detailNum), bk=null;
+  for(var i=0;i<list.length;i++) if(list[i].id===id){ bk=list[i]; break; }
+  if(!bk) return;
+  bkTarget={num:detailNum,id:id};
+  document.getElementById('bkTitle').textContent='일정 수정 — 보관함 #'+String(detailNum).padStart(2,'0');
+  document.getElementById('bkSub').textContent=bk.name||'';
+  document.getElementById('bPw').value=getPw(detailNum)||bk.pw||'';
+  document.getElementById('bItem').value=bk.item||'';
+  document.getElementById('bSt').value=bk.status||'occupied';
+  document.getElementById('bName').value=bk.name||'';
+  document.getElementById('bContact').value=bk.contact||'';
+  document.getElementById('bStart').value=bk.startDate||'';
+  document.getElementById('bEnd').value=bk.endDate||'';
+  document.getElementById('bNote').value=bk.note||'';
+  document.getElementById('bDelBtn').style.display='inline-block';
+  openO('bkOvl');
+}
+
+function saveBk() {
+  if(!bkTarget) return;
+  var num=bkTarget.num, id=bkTarget.id;
+  var data={pw:document.getElementById('bPw').value.trim(),item:document.getElementById('bItem').value.trim(),status:document.getElementById('bSt').value,name:document.getElementById('bName').value.trim(),contact:document.getElementById('bContact').value.trim(),startDate:document.getElementById('bStart').value,endDate:document.getElementById('bEnd').value,note:document.getElementById('bNote').value.trim()};
+  if(data.pw) setPw(num,data.pw);
+  var list=getLocked(num);
+  if(id) { for(var i=0;i<list.length;i++) if(list[i].id===id){ Object.assign(list[i],data); break; } }
+  else { data.id=genId(); list.push(data); }
+  addLog(id?'edit':'add',num,data.name,data.item,'비번:'+(data.pw||'-')+' / '+(data.startDate||'?')+'~'+(data.endDate||'?')+' / '+stLbl(data.status));
+  save(); renderAll(); closeO('bkOvl'); openDetail(num);
+  toast('✅ 일정이 저장되었습니다');
+  var _st=bkStatus(data), _doors=document.querySelectorAll('[data-num="'+num+'"]'), _stCls=['empty','occupied','rental','reserved','expired','kept'];
+  _doors.forEach(function(d){ _stCls.forEach(function(s){ d.classList.remove(s); }); d.classList.add(_st); });
+}
+
+function deleteBk() {
+  if(!bkTarget || !bkTarget.id) {
+    toast('❌ 삭제 대상을 찾을 수 없습니다', true);
+    return;
+  }
+  var num=bkTarget.num, id=bkTarget.id;
+  confirmAction('이 일정을 삭제하시겠습니까?', '삭제', function() {
+    var list=getLocked(num), bk=null;
+    for(var i=0;i<list.length;i++) if(list[i].id===id){ bk=list[i]; break; }
+    addLog('del',num,bk&&bk.name,bk&&bk.item,'삭제됨');
+    DB.lockers[String(num)]=list.filter(function(b){ return b.id!==id; });
+    save(); renderAll(); closeO('bkOvl'); openDetail(num);
+    toast('🗑 일정이 삭제되었습니다');
+  });
+}
+
+var extTarget=null;
+function openExtAdd() {
+  extTarget=null;
+  document.getElementById('extTitle').textContent='외부 보관 추가';
+  ['xItem','xName','xContact','xNote'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('xStart').value=today();
+  document.getElementById('xEnd').value='';
+  document.getElementById('xDelBtn').style.display='none';
+  openO('extOvl');
+}
+function openExtEdit(i) {
+  extTarget=i; var e=DB.external[i];
+  document.getElementById('extTitle').textContent='외부 보관 수정';
+  document.getElementById('xItem').value=e.item||'';
+  document.getElementById('xName').value=e.name||'';
+  document.getElementById('xContact').value=e.contact||'';
+  document.getElementById('xStart').value=e.startDate||'';
+  document.getElementById('xEnd').value=e.endDate||'';
+  document.getElementById('xNote').value=e.note||'';
+  document.getElementById('xDelBtn').style.display='inline-block';
+  openO('extOvl');
+}
+function saveExt() {
+  var isNew=extTarget===null;
+  var obj={id:isNew?genId():DB.external[extTarget].id,item:document.getElementById('xItem').value.trim(),name:document.getElementById('xName').value.trim(),contact:document.getElementById('xContact').value.trim(),startDate:document.getElementById('xStart').value,endDate:document.getElementById('xEnd').value,note:document.getElementById('xNote').value.trim(),active:true};
+  if(isNew) DB.external.push(obj); else DB.external[extTarget]=obj;
+  addLog(isNew?'extAdd':'extEdit','외부',obj.name,obj.item,(obj.startDate||'?')+'~'+(obj.endDate||'?'));
+  save(); renderAll(); closeO('extOvl'); toast('✅ 저장되었습니다');
+}
+function deleteExt() {
+  if(extTarget===null) return;
+  var idx=extTarget;
+  confirmAction('삭제하시겠습니까?', '삭제', function() {
+    var e=DB.external[idx];
+    addLog('extDel','외부',e.name,e.item,'삭제됨');
+    DB.external.splice(idx, 1);
+    save(); renderAll(); closeO('extOvl'); toast('🗑 삭제되었습니다');
+  });
+}
+function renderExt() {
+  var grid=document.getElementById('extGrid'); grid.innerHTML='';
+  for(var i=0;i<DB.external.length;i++) {
+    var e=DB.external[i];
+    var isExp=e.endDate&&e.endDate<today();
+    var card=document.createElement('div'); card.className='ext-card'+(isExp?' exp-ext':'');
+    card.innerHTML='<div class="ext-item">'+(e.item||'물품')+'</div><div class="ext-name">'+(e.name||'-')+'</div><div class="ext-date">'+(e.startDate||'')+' ~ '+(e.endDate||'')+'</div>'+(e.note?'<div class="ext-cnote">'+e.note+'</div>':'');
+    (function(idx){ card.addEventListener('click',function(){ openExtEdit(idx); }); })(i);
+    grid.appendChild(card);
+  }
+  var ab=document.createElement('button'); ab.className='ext-add'; ab.textContent='＋'; ab.addEventListener('click',openExtAdd); grid.appendChild(ab);
+}
+
+function renderTable() {
+  var q=document.getElementById('tblQ').value.toLowerCase(), sf=document.getElementById('tblSF').value, rows=[], nums=allNums();
+  if(sf!=='ext') {
+    for(var i=0;i<nums.length;i++) {
+      var num=nums[i], list=peekLocked(num);
+      for(var j=0;j<list.length;j++) {
+        var bk=list[j], st=bkStatus(bk);
+        if(sf!=='all'&&st!==sf) continue;
+        var txt=String(num)+' '+(bk.name||'')+' '+(bk.pw||'')+' '+(bk.contact||'')+' '+(bk.item||'');
+        if(q&&txt.toLowerCase().indexOf(q)<0) continue;
+        rows.push({num:num,bk:bk,st:st});
+      }
+    }
+  }
+  if(sf==='all'||sf==='ext') {
+    for(var i=0;i<DB.external.length;i++) {
+      var e=DB.external[i];
+      var txt=(e.name||'')+' '+(e.item||'')+' '+(e.note||'');
+      if(q&&txt.toLowerCase().indexOf(q)<0) continue;
+      var isExp=e.endDate&&e.endDate<today();
+      rows.push({num:'외부',bk:{name:e.name,pw:e.item,item:'',contact:e.contact,startDate:e.startDate,endDate:e.endDate,note:e.note},st:isExp?'expired':'ext'});
+    }
+  }
+  var ord={expired:0,kept:1,occupied:2,rental:3,reserved:4,ext:5,empty:6};
+  rows.sort(function(a,b){ return (ord[a.st]||9)-(ord[b.st]||9); });
+  var tbody=document.getElementById('tblBody');
+  if(!rows.length){ tbody.innerHTML='<tr class="tbl-empty"><td colspan="11">해당하는 일정이 없습니다</td></tr>'; return; }
+  tbody.innerHTML=rows.map(function(row){
+    var ns=typeof row.num==='number'?'#'+String(row.num).padStart(2,'0'):row.num;
+    var exp=row.bk.endDate&&row.bk.endDate<today()&&row.st!=='empty'&&row.st!=='ext';
+    var pw=typeof row.num==='number'?(row.bk.pw||getPw(row.num)||'-'):'-';
+    var st = row.bk.startTime || '';
+    var et = row.bk.endTime   || '';
+    return '<tr'+(exp?' style="background:rgba(200,48,48,.04)"':'')+'>'+
+      '<td style="font-family:var(--mono);font-weight:600">'+ns+'</td>'+
+      '<td style="font-weight:500">'+(row.bk.name||'-')+'</td>'+
+      '<td style="color:var(--text2)">'+(row.bk.item||row.bk.pw||'-')+'</td>'+
+      '<td style="font-family:var(--mono);font-size:15px;letter-spacing:2px">'+pw+'</td>'+
+      '<td style="color:var(--text2)">'+(row.bk.contact||'-')+'</td>'+
+      '<td style="font-family:var(--mono);font-size:11px">'+(row.bk.startDate||'-')+'</td>'+
+      '<td style="font-family:var(--mono);font-size:11px;color:#0369a1;font-weight:'+(st?'700':'400')+'">'+( st || '-')+'</td>'+
+      '<td style="font-family:var(--mono);font-size:11px'+(exp?';color:var(--red);font-weight:700':'')+'">'+(row.bk.endDate||'-')+'</td>'+
+      '<td style="font-family:var(--mono);font-size:11px;color:#9d174d;font-weight:'+(et?'700':'400')+'">'+( et || '-')+'</td>'+
+      '<td><span class="badge '+stBd(row.st)+'"><span class="bd-dot"></span>'+stLbl(row.st)+'</span></td>'+
+      '<td style="color:var(--muted)">'+(row.bk.note||'-')+'</td>'+
+    '</tr>';
+  }).join('');
+}
+
+function renderLog() {
+  var q=document.getElementById('logQ').value.toLowerCase(), typeEl=document.getElementById('logType'), typeF=typeEl?typeEl.value:'all';
+  var listEl=document.getElementById('logList');
+  var logs=DB.logs.filter(function(l){
+    if(typeF!=='all'&&l.action!==typeF) return false;
+    if(!q) return true;
+    return (String(l.num)+' '+l.name+' '+l.item+' '+l.detail).toLowerCase().indexOf(q)>=0;
+  });
+  if(!logs.length){ listEl.innerHTML='<div class="log-empty">📭 기록이 없습니다</div>'; return; }
+  listEl.innerHTML=logs.map(function(l){
+    var col=actClr(l.action), numStr=typeof l.num==='number'?'#'+String(l.num).padStart(2,'0'):String(l.num);
+    return '<div class="log-item">'+
+      '<div class="log-dot" style="background:'+col+'"></div>'+
+      '<div class="log-time">'+l.time+'</div>'+
+      '<div style="flex:1">'+
+        '<div class="log-msg"><span style="background:'+col+'22;color:'+col+';padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:6px">'+actLbl(l.action)+'</span><strong>'+numStr+'</strong>'+(l.name?' — '+l.name:'')+(l.item?' · '+l.item:'')+'</div>'+
+        (l.detail?'<div class="log-detail">'+l.detail+'</div>':'')+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function clearLog() {
+  if(!isAdmin()){ toast('🔒 관리자만 기록을 삭제할 수 있습니다',true); return; }
+  confirmAction('모든 기록을 삭제하시겠습니까?', '삭제', function() {
+    DB.logs=[]; save(); renderLog(); toast('🗑 기록이 초기화되었습니다');
+  });
+}
+
+var editingZoneId=null;
+function openZoneMgr() { renderZoneMgrList(); openO('zoneMgrOvl'); }
+function renderZoneMgrList() {
+  var el=document.getElementById('zoneMgrList');
+  if(!DB.zones.length){ el.innerHTML='<div style="text-align:center;color:var(--muted);padding:20px;">구역이 없습니다</div>'; return; }
+  el.innerHTML=DB.zones.map(function(z){
+    var end=z.start+z.cols*z.rows-1, sizeLabel={lg:'크게',md:'중간',sm:'작게'}[z.size]||z.size;
+    return '<div class="zone-row"><div><div class="zone-name-tag">'+z.name+'</div><div class="zone-info">'+z.cols+'열×'+z.rows+'행 / '+z.start+'~'+end+'번 / '+sizeLabel+'</div></div><button class="btn" style="margin-left:auto;font-size:11px;" onclick="openZoneEdit(\''+z.id+'\');closeO(\'zoneMgrOvl\')">✏ 수정</button></div>';
+  }).join('');
+}
+function openZoneEdit(id) {
+  editingZoneId=id||null;
+  if(id) {
+    var z=null; for(var i=0;i<DB.zones.length;i++) if(DB.zones[i].id===id){ z=DB.zones[i]; break; }
+    if(!z) return;
+    document.getElementById('zeTitle').textContent='구역 수정';
+    document.getElementById('zeName').value=z.name; document.getElementById('zeCols').value=z.cols; document.getElementById('zeRows').value=z.rows; document.getElementById('zeStart').value=z.start; document.getElementById('zeSize').value=z.size||'md';
+    document.getElementById('zeDelBtn').style.display='inline-block';
+  } else {
+    var maxEnd=0; for(var i=0;i<DB.zones.length;i++){ var end=DB.zones[i].start+DB.zones[i].cols*DB.zones[i].rows-1; if(end>maxEnd) maxEnd=end; }
+    document.getElementById('zeTitle').textContent='구역 추가';
+    document.getElementById('zeName').value=''; document.getElementById('zeCols').value=''; document.getElementById('zeRows').value=''; document.getElementById('zeStart').value=maxEnd+1; document.getElementById('zeSize').value='md';
+    document.getElementById('zeDelBtn').style.display='none';
+  }
+  updateZeInfo(); openO('zoneEditOvl');
+}
+function updateZeInfo() {
+  var cols=parseInt(document.getElementById('zeCols').value)||0, rows=parseInt(document.getElementById('zeRows').value)||0, start=parseInt(document.getElementById('zeStart').value)||1, total=cols*rows;
+  document.getElementById('zeInfo').textContent=total>0?'총 '+total+'개 칸 ('+start+'번 ~ '+(start+total-1)+'번)':'열·행 수를 입력하면 미리보기가 나타납니다';
+}
+function saveZone() {
+  var name=document.getElementById('zeName').value.trim(), cols=parseInt(document.getElementById('zeCols').value), rows=parseInt(document.getElementById('zeRows').value), start=parseInt(document.getElementById('zeStart').value), size=document.getElementById('zeSize').value;
+  if(!name||!(cols>=1)||!(rows>=1)||!(start>=1)){ toast('❌ 모든 항목을 올바르게 입력해주세요',true); return; }
+  var end=start+cols*rows-1;
+  for(var i=0;i<DB.zones.length;i++){ var z=DB.zones[i]; if(editingZoneId&&z.id===editingZoneId) continue; var ze=z.start+z.cols*z.rows-1; if(start<=ze&&end>=z.start){ toast('❌ '+z.name+'과 번호가 겹칩니다 ('+z.start+'~'+ze+'번)',true); return; } }
+  if(editingZoneId) { for(var i=0;i<DB.zones.length;i++) if(DB.zones[i].id===editingZoneId){ DB.zones[i]={id:editingZoneId,name:name,cols:cols,rows:rows,start:start,size:size}; break; } }
+  else { var newId='z'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); DB.zones.push({id:newId,name:name,cols:cols,rows:rows,start:start,size:size}); }
+  save(); renderAll(); closeO('zoneEditOvl'); renderZoneMgrList(); openO('zoneMgrOvl');
+  toast('✅ '+name+' '+(editingZoneId?'수정':'추가')+'되었습니다');
+}
+function deleteZone() {
+  if(!editingZoneId) return;
+  var z=null; for(var i=0;i<DB.zones.length;i++) if(DB.zones[i].id===editingZoneId){ z=DB.zones[i]; break; }
+  if(!z) return;
+  var zname=z.name;
+  confirmAction(zname+'을 삭제하시겠습니까? (보관 데이터는 유지됩니다)', '삭제', function() {
+    DB.zones=DB.zones.filter(function(x){ return x.id!==editingZoneId; });
+    editingZoneId=null; save(); renderAll(); closeO('zoneEditOvl'); renderZoneMgrList(); openO('zoneMgrOvl');
+    toast('🗑 구역이 삭제되었습니다');
+  });
+}
+
+var DEFAULT_TPL='안녕하세요, {이름}님 😊\n합정 무인보관함 이용 안내입니다.\n\n📦 보관 품목 : {품목}\n🔢 보관함 번호 : {번호}번\n🔑 비밀번호 : {비밀번호}\n📅 이용 기간 : {시작일} ~ {종료일}\n📞 문의 : 010-0000-0000\n\n감사합니다 🙏';
+var DEFAULT_TPL2='안녕하세요, {이름}님 😊\n합정 무인보관함 이용 안내드립니다.\n\n보관 품목 : {품목}\n보관함 번호 : {번호}번\n비밀번호 : {비밀번호}\n이용 기간 : {시작일} ~ {종료일}\n문의 : 010-0000-0000\n\n감사합니다';
+var _tplTab='talk';
+var msgBk=null;
+function _isBRange(num) {
+  // 두 번째 구역(index 1)이 있으면 그 범위로 판단, 없으면 기본값 54-103
+  if (DB.zones && DB.zones.length >= 2) {
+    var z2 = DB.zones[1];
+    var z2end = z2.start + z2.cols * z2.rows - 1;
+    return num >= z2.start && num <= z2end;
+  }
+  return num >= 54 && num <= 103;
+}
+function _getTplByTab(tab){
+  if(tab==='talk')   return DB.msgTemplate   || DEFAULT_TPL;
+  if(tab==='phone')  return DB.msgTemplate2  || DEFAULT_TPL2;
+  if(tab==='talkB')  return DB.msgTemplateB  || DEFAULT_TPL;
+  if(tab==='phoneB') return DB.msgTemplate2B || DEFAULT_TPL2;
+  return DEFAULT_TPL;
+}
+function getTpl(type,num){
+  var isB=_isBRange(num||0);
+  if(type==='phone'){ return isB&&DB.msgTemplate2B ? DB.msgTemplate2B : (DB.msgTemplate2||DEFAULT_TPL2); }
+  else              { return isB&&DB.msgTemplateB  ? DB.msgTemplateB  : (DB.msgTemplate ||DEFAULT_TPL);  }
+}
+function switchTplTab(tab){
+  _tplTab=tab;
+  var activeStyle={background:'#03c75a',borderColor:'#03c75a',color:'white',fontWeight:'700'};
+  var inactiveStyle={background:'white',borderColor:'var(--border)',color:'var(--text2)',fontWeight:'600'};
+  ['talk','phone','talkB','phoneB'].forEach(function(t){
+    var el=document.getElementById('tplTab_'+t);
+    if(!el) return;
+    var s=t===tab?activeStyle:inactiveStyle;
+    el.style.background=s.background; el.style.borderColor=s.borderColor;
+    el.style.color=s.color; el.style.fontWeight=s.fontWeight;
+  });
+  // phone 계열은 파란색
+  if(tab==='phone'||tab==='phoneB'){
+    var el=document.getElementById('tplTab_'+tab);
+    if(el){el.style.background='#0284c7';el.style.borderColor='#0284c7';}
+  }
+  document.getElementById('msgTpl').value=_getTplByTab(tab);
+  refreshPreview();
+}
+function resetTpl(){
+  var def=(_tplTab==='phone'||_tplTab==='phoneB')?DEFAULT_TPL2:DEFAULT_TPL;
+  document.getElementById('msgTpl').value=def; refreshPreview();
+}
+function saveTpl(){
+  var val=document.getElementById('msgTpl').value;
+  if(_tplTab==='talk')        DB.msgTemplate=val;
+  else if(_tplTab==='phone')  DB.msgTemplate2=val;
+  else if(_tplTab==='talkB')  DB.msgTemplateB=val;
+  else if(_tplTab==='phoneB') DB.msgTemplate2B=val;
+  save(); toast('✅ 양식이 저장되었습니다');
+}
+function fillTpl(tpl,bk,num) {
+  var padded=String(num).padStart(2,'0'), pw=getPw(num)||bk.pw||'-';
+  return tpl.replace(/{이름}/g,bk.name||'고객').replace(/{번호}/g,padded).replace(/{품목}/g,bk.item||'-').replace(/{비밀번호}/g,pw).replace(/{시작일}/g,bk.startDate||'-').replace(/{종료일}/g,bk.endDate||'-').replace(/{메모}/g,bk.note||'-').replace(/{연락처}/g,bk.contact||'-').replace(/\[\d+번\]/g,'['+padded+'번]').replace(/\[\d{4}\]/g,'['+pw+']');
+}
+function openMsg(id,num) {
+  var list=peekLocked(num), bk=null;
+  for(var i=0;i<list.length;i++) if(list[i].id===id){ bk=list[i]; break; }
+  if(!bk) return;
+  msgBk=Object.assign({},bk,{_num:num});
+  document.getElementById('msgSub').textContent=String(num).padStart(2,'0')+'번 · '+(bk.name||'이름 없음')+(bk.contact?' · '+bk.contact:'');
+  _tplTab='talk'; switchTplTab('talk');
+  document.getElementById('msgContactWarn').style.display=bk.contact?'none':'block';
+  var isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  document.getElementById('msgPcWarn').style.display=isMobile?'none':'block';
+  document.getElementById('smsBtnLabel').textContent=isMobile?'📱 문자로 보내기':'📋 메시지 복사하기';
+  var chips=[{label:'보관함 번호',value:String(num).padStart(2,'0')+'번',color:'var(--blue)'},{label:'비밀번호',value:bk.pw||getPw(num)||'(없음)',color:'var(--orange)'},{label:'이름',value:bk.name||'(없음)',color:'var(--green)'},{label:'품목',value:bk.item||'(없음)',color:'var(--amber)'},{label:'기간',value:(bk.startDate||'?')+'~'+(bk.endDate||'?'),color:'var(--purple)'}];
+  document.getElementById('msgChips').innerHTML=chips.map(function(ch){ return '<div style="display:flex;align-items:center;gap:5px;background:white;border:1.5px solid '+ch.color+'33;border-radius:8px;padding:4px 10px;"><span style="font-size:9px;color:'+ch.color+';font-weight:700;text-transform:uppercase">'+ch.label+'</span><span style="font-family:var(--mono);font-size:13px;font-weight:600;color:'+ch.color+'">'+ch.value+'</span></div>'; }).join('');
+  refreshPreview(); openO('msgOvl');
+}
+function refreshPreview() { if(!msgBk) return; document.getElementById('msgPreview').textContent=fillTpl(document.getElementById('msgTpl').value,msgBk,msgBk._num); }
+function sendSMS() {
+  if(!msgBk) return;
+  var msg=fillTpl(getTpl('phone',msgBk._num),msgBk,msgBk._num), phone=(msgBk.contact||'').replace(/[^0-9]/g,'');
+  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){ var sep=/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?'; window.open('sms:'+phone+sep+'body='+encodeURIComponent(msg),'_self'); }
+  else { copyText(msg); toast('📋 메시지가 복사됐습니다. 붙여넣기 하세요!'); }
+}
+function copyNaver() { if(!msgBk)return; var msg=fillTpl(getTpl('talk',msgBk._num),msgBk,msgBk._num); copyText(msg); toast('💚 톡톡용 복사됐어요! 붙여넣기 하세요'); }
+function copyMsg() { if(!msgBk)return; var msg=fillTpl(_getTplByTab(_tplTab),msgBk,msgBk._num); copyText(msg); toast('📋 복사됐어요! 붙여넣기 하세요'); }
+function copyPhone() { if(!msgBk)return; var msg=fillTpl(getTpl('phone',msgBk._num),msgBk,msgBk._num); copyText(msg); toast('📱 핸드폰용 복사됐어요! 붙여넣기 하세요'); }
+function copyText(text) { if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).catch(function(){ fallbackCopy(text); }); } else { fallbackCopy(text); } }
+function copyBkMsg(id, num, type) {
+  var list=peekLocked(num), bk=null;
+  for(var i=0;i<list.length;i++) if(list[i].id===id){ bk=list[i]; break; }
+  if(!bk) return;
+  var msg = fillTpl(getTpl(type, num), bk, num);
+  copyText(msg);
+  toast(type==='phone' ? '📱 핸드폰용 복사됐어요!' : '💚 톡톡용 복사됐어요!');
+  closeO('detailOvl');
+}
+function fallbackCopy(text) { var ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;opacity:0;'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ document.execCommand('copy'); }catch(e){} document.body.removeChild(ta); }
+
+function renderAll() {
+  renderStats(); renderWall(); renderExt();
+  if(curView==='table')    renderTable();
+  if(curView==='log')      renderLog();
+  if(curView==='pw')       renderPwView();
+  if(curView==='schedule') renderScheduleView();
+  if(typeof _updateAdminUI==='function'&&_currentUser) _updateAdminUI();
+}
+
+function openO(id)  { var el=document.getElementById(id); if(el) el.classList.add('open'); }
+function closeO(id) { var el=document.getElementById(id); if(el) el.classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(function(o){ o.addEventListener('click',function(e){ if(e.target===o) o.classList.remove('open'); }); });
+
+var _toastTimer=null;
+function confirmAction(msg, onOk, okLabel) {
+  // onOk가 문자열이면 okLabel로 처리 (순서 혼용 대응)
+  if (typeof onOk === 'string') { var _tmp=onOk; onOk=okLabel; okLabel=_tmp; }
+  okLabel = okLabel || '확인';
+  var isDel = okLabel.indexOf('삭제') >= 0;
+  var btnColor = isDel ? '#c83030' : 'var(--orange)';
+  var icon = isDel ? '🗑' : '🎲';
+  var overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;';
+  overlay.innerHTML='<div style="background:white;border-radius:16px;padding:24px 20px;max-width:300px;width:90%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.3);font-family:var(--sans)"><div style="font-size:28px;margin-bottom:10px">'+icon+'</div><div style="font-size:14px;font-weight:600;color:#222;margin-bottom:18px">'+msg+'</div><div style="display:flex;gap:10px;justify-content:center"><button id="cfmCancel" style="flex:1;padding:10px;border:1.5px solid #e0e0e0;border-radius:8px;background:white;font-size:13px;font-weight:600;cursor:pointer;">취소</button><button id="cfmOk" style="flex:1;padding:10px;border:none;border-radius:8px;background:'+btnColor+';color:white;font-size:13px;font-weight:700;cursor:pointer;">'+okLabel+'</button></div></div>';
+  document.body.appendChild(overlay);
+  overlay.querySelector('#cfmOk').addEventListener('click',function(){ document.body.removeChild(overlay); onOk(); });
+  overlay.querySelector('#cfmCancel').addEventListener('click',function(){ document.body.removeChild(overlay); });
+}
+function toast(msg,err) { var t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(_toastTimer); _toastTimer=setTimeout(function(){ t.className='toast'; },3000); }
+
+var _savedAuthor=(function(){ try{ return localStorage.getItem('hjboard_author')||''; }catch(e){ return ''; } })();
+window._renderBoardPosts=function(posts) {
+  var el=document.getElementById('boardPosts'); if(!el) return;
+  if(!posts||!posts.length){ el.innerHTML='<div class="board-empty">📭 아직 게시글이 없어요<br><small>첫 번째 공지를 남겨보세요!</small></div>'; return; }
+  el.innerHTML=posts.map(function(p){
+    var dt=p.ts?_boardFmtTime(p.ts):'', pin=!!p.pinned;
+    return '<div class="board-post'+(pin?' pinned':'')+'" data-key="'+p._key+'">'
+      +'<div class="post-header">'+(pin?'<span class="post-pin-badge">📌 공지</span>':'')+'<span class="post-author">'+_esc(p.author||'익명')+'</span><span class="post-time">'+dt+'</span><button class="post-del" onclick="var k=this.closest(\'[data-key]\').dataset.key;_delPost(k)" title="삭제">✕</button></div>'
+      +'<div class="post-content">'+_esc(p.content||'')+'</div>'
+    +'</div>';
+  }).join('');
+};
+function _esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function _boardFmtTime(ts) {
+  var d=new Date(ts), now=new Date(), diff=now-d;
+  if(diff<60000) return '방금';
+  if(diff<3600000) return Math.floor(diff/60000)+'분 전';
+  if(diff<86400000) return Math.floor(diff/3600000)+'시간 전';
+  var hh=String(d.getHours()).padStart(2,'0'), mm=String(d.getMinutes()).padStart(2,'0');
+  if(d.toDateString()===now.toDateString()) return hh+':'+mm;
+  return (d.getMonth()+1)+'/'+d.getDate()+' '+hh+':'+mm;
+}
+function submitPost() {
+  var authorEl=document.getElementById('boardAuthor'), contentEl=document.getElementById('boardContent'), pinEl=document.getElementById('boardPin'), btn=document.getElementById('boardSubmitBtn');
+  var author=(authorEl&&authorEl.value.trim())||'익명', content=(contentEl&&contentEl.value.trim())||'';
+  if(!content){ toast('❌ 내용을 입력해주세요',true); return; }
+  if(!window._boardReady||!window._postBoard){ toast('❌ Firebase 연결이 필요합니다',true); return; }
+  try{ localStorage.setItem('hjboard_author',author); }catch(e){}
+  if(btn) btn.disabled=true;
+  window._postBoard(author,content,pinEl&&pinEl.checked)
+    .then(function(){ if(contentEl) contentEl.value=''; if(pinEl) pinEl.checked=false; if(btn) btn.disabled=false; toast('✅ 게시글이 등록됐습니다'); })
+    .catch(function(err){ if(btn) btn.disabled=false; toast('❌ 저장 실패: '+err.message,true); });
+}
+function _delPost(key) {
+  if(!window._boardReady||!window._deleteBoard) return;
+  confirmAction('이 게시글을 삭제하시겠습니까?', function() {
+    window._deleteBoard(key).then(function(){ toast('🗑 게시글이 삭제됐습니다'); }).catch(function(err){ toast('❌ 삭제 실패: '+err.message,true); });
+  });
+}
+
+// ── 스케줄 뷰 ──
+var _schedTab = 'd2';
+
+function setSchedTab(btn) {
+  document.querySelectorAll('.sch-tab').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  _schedTab = btn.dataset.tab;
+  renderScheduleView();
+}
+
+function renderScheduleView() {
+  var q = (document.getElementById('schedQ')||{value:''}).value.toLowerCase();
+  var body = document.getElementById('scheduleBody');
+  if (!body) return;
+
+  var t  = today();
+  var d1 = _addDays(t, 1);
+  var d2 = _addDays(t, 2);
+
+  // 날짜 레이블 업데이트
+  var labelEl = document.getElementById('schedDateLabel');
+  if (labelEl) {
+    var labels = { d2:'D-2 · '+d2, d1:'D-1 · '+d1, d0:'당일 · '+t, future:'예정된 주문', past:'지난 일정', nodate:'날짜 파싱 실패 — 직접 확인 필요' };
+    labelEl.textContent = labels[_schedTab] || '';
+    labelEl.style.color = _schedTab==='nodate' ? '#d97706' : '';
+  }
+
+  var groups = { d2:[], d1:[], d0:[], future:[], past:[], nodate:[] };
+
+  if (!DB.schedule || !DB.schedule.length) {
+    // 카운트 0으로 업데이트
+    ['d2','d1','d0','future','past','nodate'].forEach(function(k){
+      var el = document.getElementById('tabCnt_'+k); if(el) el.textContent='0';
+    });
+    body.innerHTML = '<div class="sch-empty">📭 스케줄이 없습니다<br><small>주문 가져오기로 추가하세요</small></div>';
+    return;
+  }
+
+  DB.schedule.forEach(function(item, idx) {
+    var s = item.startDate || '';
+    if      (!s)       groups.nodate.push({item:item, idx:idx});
+    else if (s < t)    groups.past.push({item:item, idx:idx});
+    else if (s === t)  groups.d0.push({item:item, idx:idx});
+    else if (s === d1) groups.d1.push({item:item, idx:idx});
+    else if (s === d2) groups.d2.push({item:item, idx:idx});
+    else               groups.future.push({item:item, idx:idx});
+  });
+
+  groups.future.sort(function(a,b){ return (a.item.startDate||'').localeCompare(b.item.startDate||''); });
+
+  // 탭 카운터 업데이트
+  ['d2','d1','d0','future','past','nodate'].forEach(function(k){
+    var el = document.getElementById('tabCnt_'+k);
+    if (el) {
+      var cnt = groups[k].length;
+      el.textContent = cnt || '0';
+      if (k==='nodate' && cnt > 0) el.style.background='#f59e0b';
+      else if (k==='nodate') el.style.background='';
+    }
+  });
+  // bydate 카운트 (날짜 있는 전체)
+  var bydateCnt = DB.schedule.filter(function(it){ return !!it.startDate; }).length;
+  var bydateEl = document.getElementById('tabCnt_bydate'); if(bydateEl) bydateEl.textContent = bydateCnt || '0';
+
+  // ── 날짜별 탭 ──
+  if (_schedTab === 'bydate') {
+    var dateMap = {};
+    DB.schedule.forEach(function(item, idx) {
+      if (!item.startDate) return;
+      if (q && ((item.name||'')+(item.item||'')+(item.contact||'')).toLowerCase().indexOf(q) < 0) return;
+      var key = item.startDate;
+      if (!dateMap[key]) dateMap[key] = [];
+      dateMap[key].push({item:item, idx:idx});
+    });
+    var dates = Object.keys(dateMap).sort();
+    if (!dates.length) {
+      body.innerHTML = '<div class="sch-empty">📭 스케줄이 없습니다</div>';
+      return;
+    }
+    var html = '';
+    var dayNames = ['일','월','화','수','목','금','토'];
+    dates.forEach(function(date) {
+      var entries = dateMap[date];
+      var d = new Date(date + 'T00:00:00');
+      var dayName = dayNames[d.getDay()];
+      var isPast  = date < t;
+      var isToday = date === t;
+      var isD1    = date === d1;
+      var isD2    = date === d2;
+      var badge  = isToday ? '🚀 오늘' : isD1 ? '🔔 D-1' : isD2 ? '📦 D-2' : isPast ? '✅ 지남' : '📋 예정';
+      var hdCls  = isToday ? 'sch-d0'  : isD1  ? 'sch-d1' : isD2  ? 'sch-d2' : isPast ? 'sch-past' : 'sch-future';
+      html += '<div class="sch-section">';
+      html += '<div class="sch-section-hd '+hdCls+'" style="display:flex;align-items:center;gap:8px;">';
+      html += '<span style="font-family:var(--mono);font-size:14px;font-weight:800;">'+date+'</span>';
+      html += '<span style="font-size:11px;opacity:.8;">('+dayName+')</span>';
+      html += '<span style="font-size:11px;background:rgba(0,0,0,.1);border-radius:10px;padding:1px 8px;">'+badge+'</span>';
+      html += '<span class="sch-cnt">'+entries.length+'건</span>';
+      html += '</div>';
+      entries.forEach(function(entry) { html += _schedItemHtml(entry.item); });
+      html += '</div>';
+    });
+    body.innerHTML = html;
+    return;
+  }
+
+  // 현재 탭 목록 필터링 (검색어 적용)
+  var list = (groups[_schedTab] || []).filter(function(entry){
+    if (!q) return true;
+    var it = entry.item;
+    return ((it.name||'')+(it.item||'')+(it.contact||'')).toLowerCase().indexOf(q) >= 0;
+  });
+
+  if (!list.length) {
+    var emptyMsg = groups[_schedTab] && groups[_schedTab].length
+      ? '🔍 검색 결과가 없습니다'
+      : '해당 날짜의 수령 건이 없습니다';
+    body.innerHTML = '<div class="sch-empty">'+emptyMsg+'</div>';
+    return;
+  }
+
+  var secCls   = { d2:'sch-d2', d1:'sch-d1', d0:'sch-d0', future:'sch-future', past:'sch-past', nodate:'sch-d1' };
+  var secLabel = { d2:'📦 D-2 준비 필요 ('+d2+')', d1:'🔔 D-1 내일 수령 ('+d1+')', d0:'🚀 오늘 수령 ('+t+')', future:'📋 예정', past:'✅ 지난 일정', nodate:'❓날짜 파싱 실패 — 주문서에서 날짜를 직접 확인해주세요' };
+
+  var html = '<div class="sch-section">';
+  html += '<div class="sch-section-hd '+secCls[_schedTab]+'">'+secLabel[_schedTab]+'<span class="sch-cnt">'+list.length+'건</span></div>';
+
+  list.forEach(function(entry) {
+    html += _schedItemHtml(entry.item);
+  });
+
+  html += '</div>';
+  body.innerHTML = html;
+}
+
+function _schedItemHtml(it) {
+  var dm = it.delivery || '';
+  var delivBadge = dm==='방문'
+    ? '<span class="sch-badge-visit">방문</span>'
+    : dm==='무인실'
+      ? '<span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:1px 7px;font-size:10px;font-weight:700;">무인</span>'
+      : (dm ? '<span class="sch-badge-delivery">택배</span>' : '');
+  var accHtml = '';
+  if (it.accessories && it.accessories.length) {
+    accHtml = '<div class="sch-acc">' +
+      it.accessories.map(function(a){ return '<span class="sch-acc-tag">+'+_esc2(a)+'</span>'; }).join('') +
+    '</div>';
+  }
+  var memoHtml = it.deliveryMemo
+    ? '<div style="margin-top:6px;display:inline-flex;align-items:center;gap:5px;background:#fef9c3;border:1.5px solid #f59e0b;color:#92400e;border-radius:7px;padding:4px 10px;font-size:12px;font-weight:700;">💬 '+_esc2(it.deliveryMemo)+'</div>'
+    : '';
+  var timeHtml = '';
+  if (it.startTime || it.endTime) {
+    timeHtml = '<div style="display:flex;gap:8px;margin-top:5px;flex-wrap:wrap;">';
+    if (it.startTime) timeHtml += '<span style="font-size:11px;background:#e0f2fe;color:#0369a1;border-radius:4px;padding:2px 8px;font-family:var(--mono);font-weight:700;">🕐 수령 '+it.startTime+'</span>';
+    if (it.endTime)   timeHtml += '<span style="font-size:11px;background:#fce7f3;color:#9d174d;border-radius:4px;padding:2px 8px;font-family:var(--mono);font-weight:700;">🕐 반납 '+it.endTime+'</span>';
+    timeHtml += '</div>';
+  }
+  return (
+    '<div class="sch-item" style="'+(it.lockerNum ? 'background:#fffde7;border-color:#f59e0b;border-width:2px;' : '')+'">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
+        '<button onclick="deleteScheduleItem(\''+it.id+'\')" style="font-size:12px;padding:6px 14px;border:1.5px solid var(--red);border-radius:6px;background:#fff0f0;color:var(--red);font-weight:700;cursor:pointer;font-family:var(--sans);">스케줄 삭제</button>' +
+        '<div style="display:flex;gap:6px;">' +
+        (it.lockerNum
+          ? '<span onclick="cancelSchedLocker(\''+it.id+'\')" style="font-size:11px;padding:4px 10px;border:1.5px solid #f59e0b;border-radius:6px;background:#fef3c7;color:#92400e;font-weight:700;font-family:var(--sans);cursor:pointer;" title="클릭하면 배정 취소">✅ '+String(it.lockerNum).padStart(2,'0')+'번 배정완료 ✕</span>'
+          : '<button onclick="openSchedToLocker(\''+it.id+'\')" style="font-size:11px;padding:4px 10px;border:1.5px solid var(--orange);border-radius:6px;background:rgba(200,98,48,.07);color:var(--orange);font-weight:700;cursor:pointer;font-family:var(--sans);">🔐 보관함 배정</button>'
+        ) +
+        '<button onclick="openSchedEdit(\''+it.id+'\')" style="font-size:11px;padding:4px 10px;border:1.5px solid var(--border);border-radius:6px;background:white;color:var(--text2);font-weight:600;cursor:pointer;font-family:var(--sans);">✏️ 수정</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sch-item-top">' +
+        '<div style="min-width:80px;">' +
+          '<div class="sch-name">'+_esc2(it.name||'이름없음')+'</div>' +
+          '<div class="sch-contact">'+_esc2(it.contact||'-')+'</div>' +
+        '</div>' +
+        '<div style="flex:1;padding:0 12px;">' +
+          '<div class="sch-item-name">'+_esc2(it.item||'장비명 없음')+'</div>' +
+          accHtml + memoHtml + timeHtml +
+        '</div>' +
+        '<div style="text-align:right;flex-shrink:0;">' +
+          delivBadge +
+          '<div class="sch-dates">'+_esc2(it.startDate||'?')+' ~ '+_esc2(it.endDate||'?')+'</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function _addDays(dateStr, n) {
+  var d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  var mm = String(d.getMonth()+1).padStart(2,'0');
+  var dd = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear() + '-' + mm + '-' + dd;
+}
+
+function deleteScheduleItem(id) {
+  if (!DB.schedule) return;
+  var _chk = DB.schedule.findIndex(function(s){ return s.id === id; });
+  if (_chk < 0) return;
+  var name = DB.schedule[_chk].name || '이 항목';
+  confirmAction(name + '을(를) 삭제하시겠습니까?', '삭제', function() {
+    var _fresh = DB.schedule.findIndex(function(s){ return s.id === id; });
+    if (_fresh < 0) return;
+    var _it = DB.schedule[_fresh];
+    DB.schedule.splice(_fresh, 1);
+    addLog('del', '스케줄', _it.name||'', _it.item||'', '스케줄 삭제');
+    save(); renderScheduleView();
+    toast('🗑 삭제됐습니다');
+  });
+}
+
+function openBatchMgr() {
+  var body = document.getElementById('batchMgrBody');
+  if (!body) return;
+  if (!DB.schedule || !DB.schedule.length) {
+    body.innerHTML = '<div class="sch-empty">📭 등록된 스케줄이 없습니다</div>';
+    openO('batchMgrOvl'); return;
+  }
+
+  // 배치별 그룹핑
+  var batchMap = {};
+  var noBatch = [];
+  DB.schedule.forEach(function(it, idx) {
+    if (it.batchId) {
+      if (!batchMap[it.batchId]) batchMap[it.batchId] = { label: it.batchLabel || it.batchId, items: [] };
+      batchMap[it.batchId].items.push({it:it, idx:idx});
+    } else {
+      noBatch.push({it:it, idx:idx});
+    }
+  });
+
+  var batches = Object.keys(batchMap).map(function(bid) {
+    return { bid:bid, label:batchMap[bid].label, items:batchMap[bid].items };
+  });
+  // 최근 추가순 (batchId는 genId()로 타임스탬프 포함 → 사전식 역순 = 최신순)
+  batches.sort(function(a,b){ return b.bid > a.bid ? 1 : b.bid < a.bid ? -1 : 0; });
+
+  var html = '';
+
+  batches.forEach(function(batch) {
+    var dates = batch.items.map(function(e){ return e.it.startDate||''; }).filter(Boolean);
+    dates.sort();
+    var dateRange = dates.length ? dates[0] + (dates[dates.length-1]!==dates[0] ? ' ~ '+dates[dates.length-1] : '') : '날짜없음';
+    html += '<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">';
+    html += '<div style="background:#faf8f5;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">';
+    html += '<div>';
+    html += '<div style="font-weight:700;font-size:13px;">'+_esc2(batch.label)+'</div>';
+    html += '<div style="font-size:11px;color:var(--muted);margin-top:2px;">'+batch.items.length+'건 · '+dateRange+'</div>';
+    html += '</div>';
+    html += '<button onclick="deleteBatch(\''+batch.bid+'\')" style="flex-shrink:0;padding:5px 12px;border:1.5px solid rgba(200,48,48,.4);border-radius:7px;background:rgba(200,48,48,.06);color:var(--red);font-size:11px;font-weight:700;cursor:pointer;font-family:var(--sans);">🗑 이 배치 삭제</button>';
+    html += '</div>';
+    // 항목 미리보기 (최대 5건)
+    html += '<div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;">';
+    batch.items.slice(0, 5).forEach(function(e) {
+      var it = e.it;
+      html += '<div style="font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center;">';
+      html += '<span style="font-weight:600;color:var(--text);">'+_esc2(it.name||'-')+'</span>';
+      html += '<span>'+_esc2(it.item||'-')+'</span>';
+      html += '<span style="font-family:var(--mono);color:var(--muted);">'+_esc2(it.startDate||'?')+'</span>';
+      html += '</div>';
+    });
+    if (batch.items.length > 5) {
+      html += '<div style="font-size:11px;color:var(--muted);">... 외 '+(batch.items.length-5)+'건</div>';
+    }
+    html += '</div></div>';
+  });
+
+  // 배치 없는 수동 추가 항목
+  if (noBatch.length) {
+    html += '<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">';
+    html += '<div style="background:#faf8f5;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">';
+    html += '<div><div style="font-weight:700;font-size:13px;">✏️ 수동 추가 항목</div>';
+    html += '<div style="font-size:11px;color:var(--muted);margin-top:2px;">'+noBatch.length+'건</div></div>';
+    html += '</div>';
+    html += '<div style="padding:8px 14px;display:flex;flex-direction:column;gap:4px;">';
+    noBatch.slice(0,5).forEach(function(e){
+      var it=e.it;
+      html += '<div style="font-size:12px;color:var(--text2);display:flex;gap:6px;"><span style="font-weight:600;color:var(--text);">'+_esc2(it.name||'-')+'</span><span>'+_esc2(it.item||'-')+'</span><span style="font-family:var(--mono);color:var(--muted);">'+_esc2(it.startDate||'?')+'</span></div>';
+    });
+    if (noBatch.length>5) html += '<div style="font-size:11px;color:var(--muted);">... 외 '+(noBatch.length-5)+'건</div>';
+    html += '</div></div>';
+  }
+
+  body.innerHTML = html || '<div class="sch-empty">배치 정보가 없습니다</div>';
+  openO('batchMgrOvl');
+}
+
+function deleteBatch(bid) {
+  var cnt = DB.schedule.filter(function(it){ return it.batchId === bid; }).length;
+  confirmAction('이 배치 '+cnt+'건을 모두 삭제할까요?\n(보관함 배정된 항목 제외)', '삭제', function() {
+    DB.schedule = DB.schedule.filter(function(it){
+      if (it.batchId !== bid) return true;
+      if (it.lockerNum) return true; // 배정 완료된 건은 유지
+      return false;
+    });
+    save(); renderScheduleView();
+    closeO('batchMgrOvl');
+    toast('🗑 배치가 삭제됐습니다');
+  });
+}
+
+
+var _schedEditId = null;
+
+function openSchedEdit(id) {
+  if (!DB.schedule) return;
+  var idx = DB.schedule.findIndex(function(s){ return s.id === id; });
+  var it = idx >= 0 ? DB.schedule[idx] : null;
+  if (!it) return;
+  _schedEditId = id;
+  document.getElementById('schedEditSub').textContent = (it.name||'') + ' · ' + (it.item||'');
+  document.getElementById('seditName').value     = it.name    || '';
+  document.getElementById('seditContact').value  = it.contact || '';
+  document.getElementById('seditItem').value     = it.item    || '';
+  document.getElementById('seditStart').value    = it.startDate || '';
+  document.getElementById('seditEnd').value      = it.endDate   || '';
+  document.getElementById('seditStartTime').value = it.startTime || '';
+  document.getElementById('seditEndTime').value   = it.endTime   || '';
+  document.getElementById('seditDelivery').value  = it.delivery || '방문';
+  openO('schedEditOvl');
+}
+
+function saveSchedEdit() {
+  if (!DB.schedule || _schedEditId === null) return;
+  var idx = DB.schedule.findIndex(function(s){ return s.id === _schedEditId; });
+  if (idx < 0) return;
+  var it = DB.schedule[idx];
+  it.name      = document.getElementById('seditName').value.trim();
+  it.contact   = document.getElementById('seditContact').value.trim();
+  it.item      = document.getElementById('seditItem').value.trim();
+  it.startDate = document.getElementById('seditStart').value;
+  it.endDate   = document.getElementById('seditEnd').value;
+  it.startTime = document.getElementById('seditStartTime').value;
+  it.endTime   = document.getElementById('seditEndTime').value;
+  it.delivery  = document.getElementById('seditDelivery').value;
+  addLog('edit', '스케줄', it.name||'', it.item||'', '스케줄 수정');
+  save();
+  closeO('schedEditOvl');
+  renderScheduleView();
+  toast('✅ 수정됐습니다');
+}
+
+function cancelSchedLocker(id) {
+  if (!DB.schedule) return;
+  var idx = DB.schedule.findIndex(function(s){ return s.id === id; });
+  var it = idx >= 0 ? DB.schedule[idx] : null;
+  if (!it || !it.lockerNum) return;
+  confirmAction(String(it.lockerNum).padStart(2,'0')+'번 보관함 배정을 취소할까요?\n(보관함 데이터는 유지됩니다)', '삭제', function() {
+    delete DB.schedule[idx].lockerNum;
+    save(); renderScheduleView();
+    toast('↩ 배정이 취소됐습니다');
+  });
+}
+
+function printSchedule() {
+  window.print();
+}
+function _dupKey(r) {
+  // 주문번호가 있으면 문자열로 강제 변환 사용
+  var num = String(r.orderNumber || '').trim();
+  if (num) return 'ord_' + num;
+  // 없으면 이름+상품+시작일 조합
+  return 'cust_' + (r.name||r.customerName||'') + '_' + (r.item||r.product||'') + '_' + (r.startDate||'');
+}
+
+function _buildExistingKeys() {
+  var keys = {};
+  (DB.schedule||[]).forEach(function(s){ keys[_dupKey(s)] = true; });
+  return keys;
+}
+
+function _updateLockerPreview(num) {
+  var preview = document.getElementById('schedLockerPreview');
+  if (!preview) return;
+  var st = lkSt(num);
+  var bk = topBk(num);
+  if (st === 'empty') {
+    preview.style.display = 'block';
+    preview.style.background = '#f0fdf4';
+    preview.style.color = '#166534';
+    preview.innerHTML = '✅ 빈 보관함';
+  } else {
+    preview.style.display = 'block';
+    preview.style.background = '#fff7ed';
+    preview.style.color = '#92400e';
+    var txt = '⚠️ <b>'+stLbl(st)+'</b>';
+    if (bk) {
+      if (bk.name) txt += ' · ' + _esc2(bk.name);
+      if (bk.item) txt += ' · ' + _esc2(bk.item);
+      if (bk.endDate) txt += ' (~'+bk.endDate+')';
+    }
+    preview.innerHTML = txt;
+  }
+  document.getElementById('schedLockerPw').value = getPw(num) || '';
+}
+
+var _schedLockerId = null;
+function openSchedToLocker(id) {
+  if (!DB.schedule) return;
+  var idx = DB.schedule.findIndex(function(s){ return s.id === id; });
+  var it = idx >= 0 ? DB.schedule[idx] : null;
+  if (!it) return;
+  _schedLockerId = id;
+
+  var timeStr = '';
+  if (it.startTime) timeStr += ' · 수령 <b>'+_esc2(it.startTime)+'</b>';
+  if (it.endTime)   timeStr += ' · 반납 <b>'+_esc2(it.endTime)+'</b>';
+  document.getElementById('schedLockerSub').textContent = (it.name||'') + ' · ' + (it.item||'');
+  document.getElementById('schedLockerInfo').innerHTML =
+    '👤 <b>'+_esc2(it.name||'-')+'</b> &nbsp;📞 '+_esc2(it.contact||'-')+'<br>' +
+    '📦 '+_esc2(it.item||'-')+'<br>' +
+    '📅 '+_esc2(it.startDate||'?')+' ~ '+_esc2(it.endDate||'?')+timeStr;
+
+  // 보관함 번호 목록 - 빈 칸 우선, 품목명 포함
+  var nums = allNums();
+  var sel = document.getElementById('schedLockerNum');
+  sel.innerHTML = nums.map(function(n) {
+    var st = lkSt(n);
+    var bk = topBk(n);
+    var label = String(n).padStart(2,'0') + '번';
+    if (st === 'empty') {
+      label += '  —  빈 보관함';
+    } else {
+      label += '  ['+stLbl(st)+']';
+      if (bk && bk.name) label += ' ' + bk.name;
+      if (bk && bk.item) label += ' · ' + bk.item.substring(0,12);
+    }
+    return '<option value="'+n+'">'+label+'</option>';
+  }).join('');
+
+  var firstEmpty = nums.find(function(n){ return lkSt(n)==='empty'; });
+  if (firstEmpty) sel.value = firstEmpty;
+  _updateLockerPreview(parseInt(sel.value));
+
+  // 메모: 악세사리 자동 기재
+  var noteParts = [];
+  if (it.accessories && it.accessories.length) {
+    it.accessories.forEach(function(a) { noteParts.push('+' + a); });
+  }
+  if (it.delivery && it.delivery !== '방문' && it.delivery !== '택배') noteParts.push('수령: '+it.delivery);
+  document.getElementById('schedLockerNote').value = noteParts.join(', ');
+
+  sel.onchange = function() { _updateLockerPreview(parseInt(sel.value)); };
+
+  openO('schedLockerOvl');
+}
+
+function saveSchedToLocker() {
+  if (!DB.schedule || _schedLockerId === null) return;
+  var idx = DB.schedule.findIndex(function(s){ return s.id === _schedLockerId; });
+  if (idx < 0) return;
+  var it = DB.schedule[idx];
+  var num = parseInt(document.getElementById('schedLockerNum').value);
+  if (!num) { toast('❌ 보관함 번호를 선택해주세요', true); return; }
+
+  var pw     = document.getElementById('schedLockerPw').value.trim();
+  var status = document.getElementById('schedLockerStatus').value;
+  var note   = document.getElementById('schedLockerNote').value.trim();
+
+  var autoDelete = document.getElementById('schedLockerAutoDelete').checked;
+
+  // 보관함에 등록
+  if (pw) setPw(num, pw);
+  var data = {
+    id: genId(),
+    item: it.item,
+    status: status,
+    name: it.name,
+    contact: it.contact,
+    startDate: it.startDate,
+    endDate: it.endDate,
+    startTime: it.startTime || '',
+    endTime:   it.endTime   || '',
+    note: note,
+    pw: pw
+  };
+  getLocked(num).push(data);
+  addLog('add', num, data.name, data.item, (data.startDate||'?')+'~'+(data.endDate||'?')+' [스케줄에서 배정]');
+
+  if (autoDelete) {
+    var _freshIdx = DB.schedule.findIndex(function(s){ return s.id === _schedLockerId; });
+    if (_freshIdx >= 0) DB.schedule.splice(_freshIdx, 1);
+  } else {
+    var _freshIdx2 = DB.schedule.findIndex(function(s){ return s.id === _schedLockerId; });
+    if (_freshIdx2 >= 0) DB.schedule[_freshIdx2].lockerNum = num;
+  }
+
+  save();
+  renderAll();
+  renderScheduleView();
+  closeO('schedLockerOvl');
+  toast('✅ '+String(num).padStart(2,'0')+'번 보관함에 등록됐습니다!');
+}
+
+// ── 네이버 스마트스토어 주문 임포트 (수원점 파싱 로직 이식) ──
+var _naverRows = [];
+
+// ── 수원점 파싱 함수 그대로 이식 ──
+function parseFlexDate(str, refYear) {
+  if (!str) return null;
+  if (!refYear) refYear = new Date().getFullYear();
+  str = String(str).trim();
+  str = str.replace(/\s*(수령|반납|도착|발송)\s*/g, ' ').trim();
+  str = str.replace(/[웡웧뤌뭘뭴]/g, '월');
+  str = str.replace(/(\d)\s*[읿릴]/g, '$1일');
+
+  var m = str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) { var d=new Date(parseInt(m[1]),parseInt(m[2])-1,parseInt(m[3])); if(!isNaN(d)&&d.getFullYear()>=2020) return d; }
+
+  m = str.match(/(\d{4})\.(\d{1,2})\.(\d{1,2})/);
+  if (m) { var d=new Date(parseInt(m[1]),parseInt(m[2])-1,parseInt(m[3])); if(!isNaN(d)&&d.getFullYear()>=2020) return d; }
+
+  m = str.match(/(\d{2})[-.](\d{1,2})[-.](\d{1,2})/);
+  if (m) { var y=parseInt(m[1]); if(y>=20&&y<=40) return new Date(2000+y,parseInt(m[2])-1,parseInt(m[3])); }
+
+  m = str.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  if (m) { var y=parseInt(m[1]); if(y<100)y+=2000; if(y>=2020&&y<=2030) return new Date(y,parseInt(m[2])-1,parseInt(m[3])); }
+
+  m = str.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/);
+  if (m) { var mo=parseInt(m[1]),dy=parseInt(m[2]); if(mo>=1&&mo<=12&&dy>=1&&dy<=31) return new Date(refYear,mo-1,dy); }
+
+  m = str.match(/^(\d{1,2})\.(\d{1,2})\s*일?/);
+  if (m) { var mo=parseInt(m[1]),dy=parseInt(m[2]); if(mo>=1&&mo<=12&&dy>=1&&dy<=31) return new Date(refYear,mo-1,dy); }
+
+  m = str.match(/^(\d{1,2})\/(\d{1,2})/);
+  if (m) { var mo=parseInt(m[1]),dy=parseInt(m[2]); if(mo>=1&&mo<=12&&dy>=1&&dy<=31) return new Date(refYear,mo-1,dy); }
+
+  // "030919" → 03월09일 (mmddHH), "0309" → 03월09일 (mmdd)
+  m = str.match(/^(\d{6})$/);
+  if (m) { var mm2=parseInt(m[1].substring(0,2)),dd2=parseInt(m[1].substring(2,4)); if(mm2>=1&&mm2<=12&&dd2>=1&&dd2<=31) return new Date(refYear,mm2-1,dd2); }
+  m = str.match(/^(\d{4})$/);
+  if (m) { var mm2=parseInt(m[1].substring(0,2)),dd2=parseInt(m[1].substring(2,4)); if(mm2>=1&&mm2<=12&&dd2>=1&&dd2<=31) return new Date(refYear,mm2-1,dd2); }
+
+  // "14일", "16일" 처럼 월 없이 일만 있는 경우 → 이번 달 기준
+  m = str.match(/^(\d{1,2})\s*일/);
+  if (m) { var dy=parseInt(m[1]); if(dy>=1&&dy<=31) { var now=new Date(); return new Date(now.getFullYear(),now.getMonth(),dy); } }
+
+  var num = parseFloat(str);
+  if (!isNaN(num) && num > 40000 && num < 60000) {
+    var excelEpoch = new Date(1899,11,30);
+    var d = new Date(excelEpoch.getTime() + num * 86400000);
+    if (d.getFullYear()>=2020 && d.getFullYear()<=2030) return d;
+  }
+  return null;
+}
+
+function _fmtISO(d) {
+  if (!(d instanceof Date) || isNaN(d)) return '';
+  var mm = String(d.getMonth()+1).padStart(2,'0');
+  var dd = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear() + '-' + mm + '-' + dd;
+}
+
+function getBestPhone(p1, p2, p3) {
+  var c = [p1,p2,p3].map(function(p){ return String(p||'').trim(); });
+  var real = c.find(function(p){ return p.match(/^010/); });
+  if (real) return real;
+  var non = c.find(function(p){ return p && p!=='nan' && !p.match(/^0502/); });
+  return non || c.find(function(p){ return p && p!=='nan'; }) || '';
+}
+
+function getDisplayName(buyer, recipient) {
+  var b=(buyer||'').trim(), r=(recipient||'').trim();
+  if (!b&&!r) return '-';
+  if (!b) return r; if (!r) return b;
+  if (b===r) return b;
+  return b+'/'+r;
+}
+
+function cleanProductName(name) {
+  if (!name) return '';
+  return name.replace(/\[.*?\]\s*/g,'')
+    .replace(/대여\/렌탈\/렌트|대여\/렌트\/렌탈|대여\/렌트|대여\/렌탈|렌트\/렌탈|카메라대여|렌즈대여|렌탈|렌트|대여/g,'')
+    .replace(/\s+/g,' ').trim() || name;
+}
+
+function _parseTimeFromOption(text, which) {
+  // which: 'start' or 'end'
+  var section = '';
+  if (which === 'start') {
+    var endIdx = text.search(/반납[^:]*:/);
+    section = endIdx > -1 ? text.substring(0, endIdx) : text;
+    // 시작일 레이블 이후만
+    var si = section.search(/시작[^:]*:/);
+    if (si > -1) section = section.substring(si);
+  } else {
+    var ri = text.search(/반납[^:]*:/);
+    section = ri > -1 ? text.substring(ri) : '';
+  }
+  if (!section) return '';
+
+  // 오전/오후 판단
+  var ampm = 0; // 0=모름, -1=오전, 1=오후
+  if (/오전/.test(section)) ampm = -1;
+  if (/오후/.test(section)) ampm = 1;
+
+  var h = -1, m = 0;
+
+  // 031513 형식 → 03월15일13시 (레이블 직후 공백 없는 6자리 숫자에만)
+  var sixD = section.match(/[^\d](\d{6})(?!\d)/);
+  if (!sixD) sixD = section.match(/^(\d{6})(?!\d)/);
+  if (sixD) { var _s6=sixD[1]||sixD[0]; var _h6=parseInt(_s6.substring(4,6)); if(_h6>=0&&_h6<=23){ h=_h6; m=0; } }
+
+  // HH:MM 형식 (13:00, 12:30)
+  var hm = section.match(/(\d{1,2}):(\d{2})/);
+  if (hm) { h = parseInt(hm[1]); m = parseInt(hm[2]); }
+
+  // OO시 OO분 / OO시반 형식
+  if (h < 0) {
+    var tm = section.match(/(\d{1,2})\s*시(반|\d{0,2}\s*분?)?/);
+    if (tm) {
+      h = parseInt(tm[1]);
+      if (tm[2] === '반') m = 30;
+      else if (tm[2]) m = parseInt(tm[2]) || 0;
+    }
+  }
+
+  if (h < 0 || h > 23) return '';
+
+  // 오전/오후 적용
+  if (ampm === 1 && h < 12) h += 12;
+  if (ampm === -1 && h === 12) h = 0;
+
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+
+function parseSmartStoreOrders(data) {
+  var grouped = {}, seqKeys = [];
+  var currentYear = new Date().getFullYear();
+
+  data.forEach(function(row) {
+    var orderNum = row['주문번호'] || row['상품주문번호'] || '';
+    if (!orderNum) return;
+    if (!grouped[orderNum]) { grouped[orderNum]=[]; seqKeys.push(orderNum); }
+    grouped[orderNum].push(row);
+  });
+
+  var parsed = [];
+
+  seqKeys.forEach(function(orderNum) {
+    var rows = grouped[orderNum];
+    var rentalRows=[], unmannedRows=[], otherRows=[];
+
+    rows.forEach(function(r) {
+      var name = r['상품명']||'', opt = r['옵션정보']||'';
+      if (name.includes('무인실')) unmannedRows.push(r);
+      else if (opt.includes('대여 시작일')||opt.includes('대여 반납일')) rentalRows.push(r);
+      else otherRows.push(r);
+    });
+
+    if (rentalRows.length===0 && unmannedRows.length>0 && otherRows.length===0) {
+      var u=unmannedRows[0], uo=(u['옵션정보']||'').toLowerCase();
+      parsed.push({
+        orderNumber:orderNum, customerName:getDisplayName(u['구매자명'],u['수취인명']),
+        phone:getBestPhone(u['수취인연락처1'],u['수취인연락처2'],u['구매자연락처']),
+        product:'[무인실 이용]', accessories:[], startDate:'', endDate:'',
+        deliveryMethod:'무인실', checked:true
+      });
+      return;
+    }
+
+    if (rentalRows.length===0) {
+      rentalRows=[rows[0]];
+      otherRows=rows.slice(1).filter(function(r){ return !(r['상품명']||'').includes('무인실'); });
+    }
+
+    var hasUnmannedPickup=false, hasUnmannedReturn=false;
+    unmannedRows.forEach(function(r) {
+      var o=(r['옵션정보']||'').toLowerCase();
+      if(o.includes('수령')) hasUnmannedPickup=true;
+      if(o.includes('반납')) hasUnmannedReturn=true;
+    });
+
+    rentalRows.forEach(function(mainRow, rowIdx) {
+      var optionText = (mainRow['옵션정보']||'') + ' ' + 
+                       (mainRow['배송메세지']||mainRow['배송메시지']||mainRow['배송메모']||mainRow['구매자 메모']||mainRow['구매자메모']||mainRow['배송요청사항']||mainRow['요청사항']||'');
+      // 월 오타 교정 (3웡 → 3월 등)
+      optionText = optionText.replace(/[웡웧뤌뭘뭴]/g, '월');
+      var productName = mainRow['상품명']||'';
+
+      // 날짜 파싱
+      var startDate=null, endDate=null, startBlock='', endBlock='';
+      var returnIdx = optionText.search(/대여\s*반납|반납일/);
+      if (returnIdx > -1) {
+        var startPart = optionText.substring(0, returnIdx);
+        var endPart   = optionText.substring(returnIdx);
+        var scm = startPart.match(/대여\s*시작[^:]*:\s*(.+)/);
+        if (scm) startBlock = scm[1].replace(/\s*\/\s*$/,'').trim();
+        var ecm = endPart.match(/(?:대여\s*반납|반납일)[^:]*:\s*(.+?)(?:\s*\/\s*(?:수령|대여|개인|\[)|$)/);
+        if (ecm) endBlock = ecm[1].replace(/\s*\/\s*$/,'').trim();
+      } else {
+        var sm2 = optionText.match(/대여\s*시작[^:]*:\s*([^\n]+?)(?:\s*\/\s*대여|$)/);
+        if (sm2) startBlock = sm2[1].trim();
+      }
+
+      if (startBlock) startDate = parseFlexDate(startBlock, currentYear);
+      if (endBlock)   endDate   = parseFlexDate(endBlock,   currentYear);
+
+      // 폴백: 옵션 전체 스캔
+      if (!startDate || !endDate) {
+        var allDates = [];
+        [ /(\d{4})[-.](\d{1,2})[-.](\d{1,2})/g, /(\d{2})[-.](\d{1,2})[-.](\d{1,2})/g,
+          /(\d{2})년\s*(\d{1,2})월\s*(\d{1,2})일/g, /(\d{1,2})월\s*(\d{1,2})일?/g,
+          /(\d{1,2})\/(\d{1,2})(?:\s|\/|\b)/g, /(\d{1,2})\.(\d{1,2})일?/g
+        ].forEach(function(pat) {
+          var mx; while((mx=pat.exec(optionText))!==null) {
+            var px=parseFlexDate(mx[0],currentYear); if(px) allDates.push(px);
+          }
+        });
+        if (allDates.length>=2 && !startDate && !endDate) {
+          allDates.sort(function(a,b){return a-b;});
+          startDate=allDates[0]; endDate=allDates[allDates.length-1];
+        } else if (allDates.length===1) {
+          if(!startDate) startDate=allDates[0];
+          if(!endDate)   endDate=allDates[0];
+        }
+      }
+
+      if (startDate && !endDate) {
+        var qd=parseInt(mainRow['수량'])||1;
+        if(qd>1){endDate=new Date(startDate);endDate.setDate(endDate.getDate()+qd);}
+      }
+      if (!startDate && endDate) startDate=endDate;
+
+      // 수령방법
+      var deliveryMethod='택배';
+      var mm2=optionText.match(/수령방법\s*:\s*([^\/\n]+)/);
+      if (mm2) {
+        var mv=mm2[1].trim();
+        if(mv.includes('방문')) deliveryMethod='방문';
+        else if(mv.includes('무인')) deliveryMethod='무인실';
+        else if(mv.includes('퀵')) deliveryMethod='퀵';
+        else if(mv.includes('택배')) deliveryMethod='택배';
+      }
+      if (deliveryMethod==='택배' && (!mm2||!mm2[1].includes('택배'))) {
+        if(optionText.includes('방문수령')||optionText.includes('방문 수령')) deliveryMethod='방문';
+        else if(optionText.includes('무인수령')||optionText.includes('무인 수령')) deliveryMethod='무인실';
+      }
+      // 배송방법(구매자 요청) 폴백
+      var buyerMethod=mainRow['배송방법(구매자 요청)']||'';
+      if(deliveryMethod==='택배' && (buyerMethod.includes('방문')||buyerMethod.includes('직접'))) deliveryMethod='방문';
+
+      // 악세사리 수집
+      var accessories = [];
+      if (rowIdx===0) {
+        unmannedRows.forEach(function(r){ accessories.push('[무인실] '+(r['옵션정보']||'').substring(0,50)); });
+        otherRows.forEach(function(r) {
+          var an=r['상품명']||'', ao=r['옵션정보']||'';
+          var accLabel = an.replace(/\(.*\)/g,'').replace(/추가.*/,'').trim();
+          var colonIdx=ao.indexOf(':');
+          if(colonIdx>0) accLabel=ao.substring(0,colonIdx).trim();
+          if(accLabel) accessories.push(accLabel);
+        });
+        if(rentalRows.length>1) {
+          rentalRows.forEach(function(rr,ri){
+            if(ri===0) return;
+            accessories.push('[동일주문] '+cleanProductName(rr['상품명']||''));
+          });
+        }
+      }
+
+      // --- 수령·반납 시간 추출 ---
+      var visitStartTime = _parseTimeFromOption(optionText, 'start');
+      var visitEndTime   = _parseTimeFromOption(optionText, 'end');
+
+      // --- 배송메모 ---
+      var deliveryMemo = (mainRow['배송메세지'] || mainRow['배송메시지'] || mainRow['배송메모'] || mainRow['구매자 메모'] || mainRow['구매자메모'] || mainRow['배송 메모'] || mainRow['배송요청사항'] || mainRow['요청사항'] || '').trim();
+
+      parsed.push({
+        orderNumber: rentalRows.length>1 ? orderNum+'_'+rowIdx : orderNum,
+        customerName: getDisplayName(mainRow['구매자명'],mainRow['수취인명']),
+        phone: getBestPhone(mainRow['수취인연락처1'],mainRow['수취인연락처2'],mainRow['구매자연락처']),
+        product: cleanProductName(productName),
+        accessories: accessories,
+        startDate: _fmtISO(startDate),
+        endDate:   _fmtISO(endDate),
+        startTime: visitStartTime,
+        endTime:   visitEndTime,
+        deliveryMethod: deliveryMethod,
+        deliveryMemo: deliveryMemo,
+        checked: true
+      });
+    });
+  });
+
+  return parsed;
+}
+
+function handleNaverXls(input) {
+  var file = input.files[0];
+  if (!file) return;
+  input.value = '';
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var wb = XLSX.read(e.target.result, { type:'array', codepage:949 });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var raw = XLSX.utils.sheet_to_json(ws, { defval:'' });
+      if (!raw || !raw.length) { toast('❌ 데이터가 없습니다', true); return; }
+      var parsed = parseSmartStoreOrders(raw);
+      if (!parsed.length) { toast('❌ 주문 데이터를 찾을 수 없습니다', true); return; }
+      // 중복 자동 체크해제
+      var existingKeys = _buildExistingKeys();
+      var dupCount = 0;
+      parsed.forEach(function(r){
+        if (existingKeys[_dupKey(r)]) { r.checked=false; dupCount++; }
+      });
+      // 기존 미저장 건이 있으면 안내
+      var prevChecked = _naverRows.filter(function(r){ return r.checked; }).length;
+      if (prevChecked > 0) {
+        toast('⚠ 이전 ' + prevChecked + '건이 새 파일로 교체됩니다', true);
+      }
+      _naverRows = parsed;
+      _renderNaverImportTable();
+      var subTxt = parsed.length + '건 인식됨';
+      if (dupCount) subTxt += ' (중복 ' + dupCount + '건 제외됨)';
+      document.getElementById('naverImportSub').textContent = subTxt;
+      document.getElementById('naverImportWarn').style.display = 'none';
+      openO('naverImportOvl');
+      _updateNaverCount();
+    } catch(err) { toast('❌ 파일 읽기 실패: ' + err.message, true); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function _esc2(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function _renderNaverImportTable() {
+  var existingKeys = _buildExistingKeys();
+
+  var tbody = document.getElementById('naverImportBody');
+  tbody.innerHTML = _naverRows.map(function(row, i) {
+    var isDup  = !!existingKeys[_dupKey(row)];
+    var noDate = !row.startDate || !row.endDate;
+    var trStyle = isDup  ? ' style="background:#f3f4f6;color:#9ca3af;"'
+                : noDate ? ' style="background:#fffbeb"' : '';
+    var dupBadge = isDup ? '<span style="font-size:10px;background:#e5e7eb;color:#6b7280;border-radius:4px;padding:1px 6px;margin-left:4px;font-weight:700;">중복</span>' : '';
+    var delivBadge = row.deliveryMethod === '방문'
+      ? '<span style="background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;">방문</span>'
+      : row.deliveryMethod === '무인실'
+        ? '<span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;">무인</span>'
+        : '<span style="background:#fee2e2;color:#991b1b;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;">택배</span>';
+    var accHtml = row.accessories && row.accessories.length
+      ? '<div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px;">' +
+          row.accessories.map(function(a){ return '<span style="font-size:10px;background:#f0f4ff;border:1px solid #c7d7ff;color:#3730a3;border-radius:10px;padding:1px 6px;">+'+_esc2(a)+'</span>'; }).join('') +
+        '</div>'
+      : '';
+    return '<tr' + trStyle + '>' +
+      '<td style="text-align:center"><input type="checkbox" class="naver-chk" '+(row.checked&&!isDup?'checked':'')+' '+(isDup?'disabled':'')+' onchange="naverRowCheck('+i+',this.checked)"></td>' +
+      '<td><span>'+_esc2(row.customerName)+'</span>'+dupBadge+'</td>' +
+      '<td>'+_esc2(row.phone)+'</td>' +
+      '<td><div>'+_esc2(row.product)+accHtml+'</div></td>' +
+      '<td>'+(noDate?'<span style="color:#d97706;font-size:11px;">❓없음</span>':row.startDate)+'</td>' +
+      '<td>'+(noDate?'<span style="color:#d97706;font-size:11px;">❓없음</span>':row.endDate)+'</td>' +
+      '<td style="text-align:center;">'+delivBadge+'</td>' +
+      '<td>'+(row.deliveryMemo ? '<span style="display:inline-block;background:#fef9c3;border:1px solid #f59e0b;color:#92400e;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="'+_esc2(row.deliveryMemo)+'">💬 '+_esc2(row.deliveryMemo)+'</span>' : '<span style="color:#ccc;font-size:11px;">-</span>')+'</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function naverRowCheck(i, checked) { _naverRows[i].checked = checked; _updateNaverCount(); }
+function naverToggleAll(checked) {
+  _naverRows.forEach(function(r){ r.checked = checked; });
+  document.querySelectorAll('.naver-chk').forEach(function(el){ el.checked = checked; });
+  _updateNaverCount();
+}
+function _updateNaverCount() {
+  var cnt = _naverRows.filter(function(r){ return r.checked; }).length;
+  document.getElementById('naverImportCount').textContent = cnt + '건 선택됨';
+}
+
+function saveNaverImport() {
+  var selected = _naverRows.filter(function(r){ return r.checked; });
+  if (!selected.length) { toast('❌ 선택된 항목이 없습니다', true); return; }
+  if (!DB.schedule)    DB.schedule = [];
+  if (!DB.lockerMemos) DB.lockerMemos = {};
+
+  // 기존 키 세트
+  var existingKeys = _buildExistingKeys();
+
+  var batchId = genId();
+  var batchLabel = new Date().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) + ' 가져오기';
+
+  var added = 0, skipped = 0;
+  selected.forEach(function(row) {
+    var key = _dupKey(row);
+    if (existingKeys[key]) { skipped++; return; }
+    DB.schedule.push({
+      id: genId(),
+      batchId: batchId,
+      batchLabel: batchLabel,
+      orderNumber: String(row.orderNumber || '').trim(),
+      item: row.product,
+      accessories: row.accessories || [],
+      name: row.customerName,
+      contact: row.phone,
+      startDate: row.startDate,
+      endDate: row.endDate,
+      startTime: row.startTime || '',
+      endTime:   row.endTime   || '',
+      delivery: row.deliveryMethod,
+      deliveryMemo: row.deliveryMemo || ''
+    });
+    existingKeys[key] = true;
+    added++;
+  });
+
+  save();
+  closeO('naverImportOvl');
+  openView('schedule');
+  var msg = '✅ ' + added + '건 추가됐습니다!';
+  if (skipped) msg += ' (' + skipped + '건 중복 제외)';
+  toast(msg);
+}
+// ── 임포트 끝 ──
+
+load();
+renderAll();
+openView('locker');
+var _aEl=document.getElementById('boardAuthor');
+if(_aEl&&_savedAuthor) _aEl.value=_savedAuthor;
+if(typeof _initFirebase==='function') _initFirebase();
+// stats sticky top = 헤더 실제 높이
+(function() {
+  function _fixStatsTop() {
+    var hdr = document.querySelector('header');
+    var stats = document.querySelector('.stats');
+    if (hdr && stats) stats.style.top = hdr.offsetHeight + 'px';
+  }
+  _fixStatsTop();
+  window.addEventListener('resize', _fixStatsTop);
+})();
+</script>
+<!-- 주문서 배치 관리 모달 -->
+<div class="overlay" id="batchMgrOvl">
+  <div class="modal" style="max-width:520px;">
+    <div class="m-hd">
+      <div><div class="m-title">📂 주문서 관리</div><div class="m-sub">가져온 주문서 배치별 확인 및 삭제</div></div>
+      <button class="m-close" onclick="closeO('batchMgrOvl')">✕</button>
+    </div>
+    <div class="m-body" id="batchMgrBody" style="gap:10px;max-height:70vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+</body>
+</html>
